@@ -45,8 +45,8 @@ const RootLayout = ({ children }) => {
           </div>
           {/* Floating WhatsApp Button with Tooltip */}
           <div style={{ position: 'fixed', bottom: '24px', right: '24px', zIndex: 9999, display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div style={{ backgroundColor: '#fff', color: '#13111c', padding: '8px 16px', borderRadius: '20px', fontSize: '14px', fontWeight: 'bold', boxShadow: '0 4px 15px rgba(0,0,0,0.2)', whiteSpace: 'nowrap' }}>
-              Ayuda en vivo 👋
+            <div style={{ backgroundColor: '#fff', color: '#13111c', padding: '8px 16px', borderRadius: '20px', fontSize: '13px', fontWeight: 'bold', lineHeight: 1.3, maxWidth: 'calc(100vw - 120px)', boxShadow: '0 4px 15px rgba(0,0,0,0.2)' }}>
+              ¿Necesitas ayuda, una llamada o soporte? Escríbenos 👋
             </div>
             <a
               href="https://wa.me/56954679270"
