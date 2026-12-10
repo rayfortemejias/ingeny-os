@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
 import jwt from 'jsonwebtoken';
+import { sendLoginAlertEmail } from '@/lib/loginAlertEmail';
 
 // Esta función genera la plantilla HTML del correo
 const generateEmailTemplate = (url, email) => {
@@ -93,6 +94,13 @@ export async function POST(request) {
       subject: 'Tu enlace de acceso al Dashboard',
       text: `Hola, hemos recibido una solicitud de acceso al Dashboard de Nodepath desde tu correo (${email}). \n\nCopia y pega este enlace en tu navegador para iniciar sesión: \n${magicLinkUrl} \n\nSi no solicitaste este correo, puedes ignorarlo de forma segura.`,
       html: generateEmailTemplate(magicLinkUrl, email)
+    });
+
+    // Aviso por correo a rayccs@gmail.com cuando alguien inicia login con Email (Magic Link)
+    await sendLoginAlertEmail({
+      email,
+      method: 'Email (Solicitud Magic Link)',
+      stage: 'Solicitud de inicio de sesión'
     });
 
     return NextResponse.json({ message: 'Correo enviado con éxito' }, { status: 200 });

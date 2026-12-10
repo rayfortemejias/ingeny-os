@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import jwt from 'jsonwebtoken';
+import { sendLoginAlertEmail } from '@/lib/loginAlertEmail';
 
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
@@ -34,6 +35,14 @@ export async function GET(request) {
     } catch (error) {
       console.error("Error sincronizando usuario de Magic Link con el backend:", error)
     }
+
+    // Aviso por correo a rayccs@gmail.com cuando el usuario confirma el Magic Link e ingresa
+    await sendLoginAlertEmail({
+      email,
+      name: email.split('@')[0],
+      method: 'Email (Magic Link Confirmado)',
+      stage: 'Inicio de sesión confirmado'
+    });
 
     // Si es válido, creamos la respuesta de redirección al inicio
     const response = NextResponse.redirect(new URL('/', request.url));

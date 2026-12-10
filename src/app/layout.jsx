@@ -23,6 +23,7 @@ const outfit = Outfit({
 
 import GlobalParticles from '@components/GlobalParticles'
 import { NextAuthProvider } from '@/components/NextAuthProvider'
+import { Analytics } from '@vercel/analytics/next'
 
 export const metadata = {
   title: 'Nodepath - Cognitive OS Demo',
@@ -70,6 +71,7 @@ const RootLayout = ({ children }) => {
             </a>
           </div>
         </NextAuthProvider>
+        <Analytics />
       </body>
     </html>
   )

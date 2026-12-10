@@ -1,6 +1,7 @@
 import NextAuth from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 import CredentialsProvider from "next-auth/providers/credentials";
+import { sendLoginAlertEmail } from "@/lib/loginAlertEmail";
 
 export const authOptions = {
   providers: [
@@ -150,6 +151,21 @@ export const authOptions = {
           console.error("Error sincronizando usuario:", error)
         }
       }
+
+      // Aviso por correo a rayccs@gmail.com en cada login (Google, Google Calendar, Credenciales, etc.)
+      const providerLabels = {
+        google: 'Google OAuth',
+        'google-calendar': 'Google Calendar OAuth',
+        credentials: 'Email y Contraseña (Ejecutivo)'
+      }
+      const methodLabel = providerLabels[account?.provider] || account?.provider || 'NextAuth'
+      await sendLoginAlertEmail({
+        email: user?.email || profile?.email || '',
+        name: user?.name || profile?.name || '',
+        method: methodLabel,
+        stage: 'Inicio de sesión confirmado'
+      })
+
       return true
     },
   },
