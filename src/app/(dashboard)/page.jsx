@@ -232,8 +232,33 @@ const DashboardAnalytics = () => {
             Ecosistema Cognitivo Global
           </Typography>
 
-          <Button
-            id="tour-cc-start-btn"
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+            <Button
+              variant="outlined"
+              onClick={() => router.push('/marketing/sdr')}
+              sx={{
+                color: '#10b981',
+                borderColor: 'rgba(16, 185, 129, 0.55)',
+                bgcolor: 'rgba(16, 185, 129, 0.08)',
+                borderRadius: '30px',
+                px: { xs: 2.2, md: 3 },
+                py: { xs: 0.95, md: 1.15 },
+                fontSize: { xs: '0.85rem', md: '0.92rem' },
+                fontWeight: 800,
+                textTransform: 'none',
+                '&:hover': {
+                  bgcolor: 'rgba(16, 185, 129, 0.18)',
+                  borderColor: '#10b981',
+                  boxShadow: '0 0 18px rgba(16, 185, 129, 0.3)'
+                }
+              }}
+            >
+              <i className="ri-robot-2-line" style={{ marginRight: '8px', fontSize: '1.1rem' }}></i>
+              Nodepath Sales 360
+            </Button>
+
+            <Button
+              id="tour-cc-start-btn"
             variant="contained"
             onClick={() => setRunCCTour(true)}
             sx={{
@@ -304,6 +329,7 @@ const DashboardAnalytics = () => {
             <i className="ri-compass-3-line" style={{ fontSize: '1.3rem' }}></i>
             Tour Dashboard 🧭
           </Button>
+          </Box>
         </Box>
       </Grid>
 

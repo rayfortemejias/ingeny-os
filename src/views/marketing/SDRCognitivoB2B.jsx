@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef, useCallback } from 'react'
+import Link from 'next/link'
 
 import dynamic from 'next/dynamic'
 const GuidedTour = dynamic(() => import('@/components/GuidedTour'), { ssr: false })
@@ -7232,6 +7233,38 @@ const SDRCognitivoB2B = () => {
                   }}>
                     {/* Botones de Acción */}
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                      {!isExecutive && (
+                        <Tooltip title="Ir al Dashboard global de métricas y actividad" arrow placement="bottom">
+                          <Button
+                            component={Link}
+                            href="/"
+                            size="small"
+                            variant="outlined"
+                            sx={{
+                              height: '36px',
+                              borderRadius: '18px',
+                              px: { xs: 1.8, md: 2.4 },
+                              color: '#00fbff',
+                              borderColor: 'rgba(0, 251, 255, 0.5)',
+                              bgcolor: 'rgba(0, 251, 255, 0.08)',
+                              fontWeight: 800,
+                              textTransform: 'none',
+                              letterSpacing: 0.4,
+                              boxShadow: '0 0 14px rgba(0, 251, 255, 0.18)',
+                              '&:hover': {
+                                bgcolor: 'rgba(0, 251, 255, 0.18)',
+                                borderColor: '#00fbff',
+                                boxShadow: '0 0 22px rgba(0, 251, 255, 0.35)',
+                                transform: 'translateY(-1px)'
+                              },
+                              transition: 'all 0.2s ease'
+                            }}
+                          >
+                            <i className="ri-dashboard-line" style={{ marginRight: '7px', fontSize: '1.1rem' }}></i>
+                            Dashboard
+                          </Button>
+                        </Tooltip>
+                      )}
                       <Tooltip title={isExecutive ? "Recorrido guiado de tu panel comercial y bandeja de entrada" : "Explora los recorridos interactivos guiados del SDR Cognitivo"} arrow placement="bottom">
                         <Button
                           id="tour-btn-start-tour"

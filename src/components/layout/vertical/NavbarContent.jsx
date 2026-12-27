@@ -31,11 +31,9 @@ const NavbarContent = () => {
     <div className={classnames(verticalLayoutClasses.navbarContent, 'flex items-center justify-between gap-4 is-full')}>
       <div className='flex items-center gap-2 sm:gap-4'>
         <NavToggle />
-        {isExecutive && (
-          <Link href='/marketing/sdr' className='flex items-center gap-2' style={{ textDecoration: 'none' }}>
-            <Logo scale={0.8} hideText={true} />
-          </Link>
-        )}
+        <Link href='/marketing/sdr' className='flex items-center gap-2' style={{ textDecoration: 'none' }}>
+          <Logo scale={0.85} hideText={true} />
+        </Link>
       </div>
       
       {/* Omnibox Search */}

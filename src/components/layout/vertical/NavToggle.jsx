@@ -10,7 +10,9 @@ const NavToggle = () => {
   const { data: session } = useSession()
 
   const isExecutive = (typeof window !== 'undefined' && localStorage.getItem('sdr_user_role') === 'EXECUTIVE') || session?.user?.role === 'EXECUTIVE'
-  if (isExecutive) return null
+  // Menú lateral oculto temporalmente (cambiar a false junto con Navigation.jsx para reactivarlo)
+  const HIDE_SIDEBAR_TEMPORARILY = true
+  if (isExecutive || HIDE_SIDEBAR_TEMPORARILY) return null
 
   const handleClick = () => {
     toggleVerticalNav()

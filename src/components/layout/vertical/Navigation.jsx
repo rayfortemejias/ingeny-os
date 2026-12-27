@@ -45,8 +45,11 @@ const Navigation = () => {
 
   const isExecutive = (typeof window !== 'undefined' && localStorage.getItem('sdr_user_role') === 'EXECUTIVE') || session?.user?.role === 'EXECUTIVE'
 
-  // Bloqueo total del menú lateral para ejecutivos comerciales (KAM)
-  if (isExecutive) {
+  // Menú lateral oculto temporalmente (cambiar a false para reactivarlo en el futuro)
+  const HIDE_SIDEBAR_TEMPORARILY = true
+
+  // Bloqueo total del menú lateral para ejecutivos comerciales (KAM) o cuando está oculto temporalmente
+  if (isExecutive || HIDE_SIDEBAR_TEMPORARILY) {
     return null
   }
 
