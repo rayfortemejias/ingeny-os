@@ -1,0 +1,2339 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nodepath — Asistente IA por WhatsApp para Clínicas Veterinarias</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070913;
+      --purple: #8B5CF6;
+      --cyan: #06B6D4;
+      --wa: #25D366;
+      --danger: #F43F5E;
+      --glass-bg: rgba(15, 20, 38, 0.62);
+      --glass-border: rgba(255, 255, 255, 0.10);
+      --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #04050B;
+      color: #F8FAFC;
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+
+    /* Contenedor de estudio (fuera de ?embed=1) */
+    .studio-shell {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      gap: 14px;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(139, 92, 246, 0.14), transparent 45%),
+        radial-gradient(circle at 80% 90%, rgba(6, 182, 212, 0.12), transparent 45%),
+        #04050B;
+    }
+
+    body.is-embed .studio-shell {
+      padding: 0;
+      gap: 0;
+      background: var(--bg);
+    }
+
+    /* Barra superior de controles de vista previa */
+    .studio-bar {
+      width: 100%;
+      max-width: 1120px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 16px;
+      border-radius: 16px;
+      background: rgba(13, 17, 32, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      z-index: 50;
+    }
+
+    body.is-embed .studio-bar {
+      display: none !important;
+    }
+
+    .studio-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #E2E8F0;
+    }
+
+    .studio-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #67E8F9;
+      background: rgba(6, 182, 212, 0.12);
+      border: 1px solid rgba(6, 182, 212, 0.28);
+    }
+
+    .studio-controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.05);
+      color: #F1F5F9;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 7px 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s var(--ease-apple);
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(255, 255, 255, 0.24);
+      transform: translateY(-1px);
+    }
+
+    .ctrl-btn.active {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.32), rgba(6, 182, 212, 0.26));
+      border-color: rgba(139, 92, 246, 0.65);
+      color: #FFFFFF;
+      box-shadow: 0 0 18px rgba(139, 92, 246, 0.28);
+    }
+
+    .ctrl-btn.sfx-on {
+      background: rgba(37, 211, 102, 0.16);
+      border-color: rgba(37, 211, 102, 0.55);
+      color: #86EFAC;
+    }
+
+    .time-readout {
+      font-family: 'Inter', monospace;
+      font-size: 12px;
+      font-weight: 600;
+      color: #94A3B8;
+      padding: 0 6px;
+      min-width: 82px;
+      text-align: center;
+    }
+
+    /* Viewport escalable del lienzo de video */
+    .viewport-wrap {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .stage-frame {
+      position: relative;
+      overflow: hidden;
+      background: var(--bg);
+      border-radius: 22px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow:
+        0 32px 90px -20px rgba(0, 0, 0, 0.85),
+        0 0 80px -28px rgba(139, 92, 246, 0.35);
+    }
+
+    body.is-embed .stage-frame {
+      border-radius: 0;
+      border: none;
+      box-shadow: none;
+    }
+
+    /* Escenario lógico escalado proporcionalmente */
+    .stage {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: top left;
+      overflow: hidden;
+      background: var(--bg);
+      user-select: none;
+    }
+
+    .stage.ratio-16-9 {
+      width: 1280px;
+      height: 720px;
+    }
+
+    .stage.ratio-9-16 {
+      width: 640px;
+      height: 1138px;
+    }
+
+    /* ============================================================
+       FONDO DARK-MODE GLASSMORPHISM + ORBES RADIALES
+       ============================================================ */
+    .bg-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(100px);
+      will-change: transform, opacity;
+    }
+
+    .orb-purple {
+      width: 68%;
+      height: 68%;
+      top: -22%;
+      left: -16%;
+      background: radial-gradient(circle, rgba(139, 92, 246, 0.42) 0%, transparent 70%);
+    }
+
+    .orb-cyan {
+      width: 66%;
+      height: 66%;
+      bottom: -24%;
+      right: -14%;
+      background: radial-gradient(circle, rgba(6, 182, 212, 0.34) 0%, transparent 70%);
+    }
+
+    .orb-danger {
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: 0;
+      filter: none;
+      background: radial-gradient(circle at 50% 48%, rgba(244, 63, 94, 0.24) 0%, transparent 62%);
+      opacity: 0;
+    }
+
+    .bg-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(ellipse 78% 72% at 50% 48%, black 22%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 78% 72% at 50% 48%, black 22%, transparent 100%);
+    }
+
+    .bg-vignette {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 50%, transparent 48%, rgba(3, 4, 10, 0.72) 100%);
+    }
+
+    /* Superficies Glassmorphism */
+    .glass {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.025) 100%);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow:
+        0 24px 56px -14px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    /* ============================================================
+       ESCENAS
+       ============================================================ */
+    .scene {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+      will-change: opacity, transform;
+    }
+
+    .scene.is-active {
+      pointer-events: auto;
+    }
+
+    .camera-rig {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      will-change: transform;
+    }
+
+    /* ============================================================
+       MOCKUP REALISTA DE IPHONE / WHATSAPP
+       ============================================================ */
+    .iphone {
+      position: relative;
+      width: 318px;
+      height: 540px;
+      border-radius: 44px;
+      padding: 10px;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.05) 48%, rgba(6, 182, 212, 0.25) 100%);
+      box-shadow:
+        0 34px 80px -18px rgba(0, 0, 0, 0.85),
+        0 0 70px -22px rgba(139, 92, 246, 0.45);
+      will-change: transform, box-shadow;
+    }
+
+    .ratio-9-16 .iphone {
+      width: 356px;
+      height: 620px;
+    }
+
+    .iphone-screen {
+      width: 100%;
+      height: 100%;
+      border-radius: 35px;
+      background: linear-gradient(180deg, #0D1220 0%, #090C16 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .iphone-statusbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 22px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    .dynamic-island {
+      width: 82px;
+      height: 22px;
+      border-radius: 999px;
+      background: #030408;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .wa-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: rgba(18, 26, 44, 0.94);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .wa-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(37, 211, 102, 0.25), rgba(6, 182, 212, 0.25));
+      border: 1px solid rgba(37, 211, 102, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .wa-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #FFFFFF;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 175px;
+    }
+
+    .wa-sub {
+      font-size: 11px;
+      color: #4ADE80;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .wa-sub.muted {
+      color: #94A3B8;
+    }
+
+    .wa-unread-badge {
+      margin-left: auto;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(244, 63, 94, 0.22);
+      border: 1px solid rgba(244, 63, 94, 0.6);
+      color: #FDA4AF;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .wa-chat-body {
+      flex: 1;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      background:
+        radial-gradient(circle at 50% 25%, rgba(37, 211, 102, 0.06), transparent 65%),
+        rgba(8, 11, 20, 0.65);
+    }
+
+    .wa-msg {
+      max-width: 88%;
+      padding: 9px 12px;
+      border-radius: 14px;
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: #F1F5F9;
+      position: relative;
+    }
+
+    .wa-msg.in {
+      align-self: flex-start;
+      background: rgba(30, 39, 62, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-bottom-left-radius: 4px;
+    }
+
+    .wa-msg.out {
+      align-self: flex-end;
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.34), rgba(6, 182, 212, 0.24));
+      border: 1px solid rgba(139, 92, 246, 0.45);
+      border-bottom-right-radius: 4px;
+    }
+
+    .wa-meta {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 5px;
+      margin-top: 4px;
+      font-size: 10px;
+      color: rgba(203, 213, 225, 0.68);
+      font-weight: 600;
+    }
+
+    .speed-chip {
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(37, 211, 102, 0.18);
+      border: 1px solid rgba(37, 211, 102, 0.45);
+      color: #86EFAC;
+      font-size: 9.5px;
+      font-weight: 800;
+    }
+
+    .iphone-home {
+      height: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .iphone-home::after {
+      content: "";
+      width: 96px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    /* ============================================================
+       ESCENA 1 — TARJETAS FLOTANTES + LÍNEA NEÓN
+       ============================================================ */
+    .s1-svg-line {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .float-notif {
+      position: absolute;
+      padding: 14px 18px;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      max-width: 315px;
+      will-change: transform, opacity;
+      z-index: 10;
+    }
+
+    .float-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      flex-shrink: 0;
+      background: rgba(37, 211, 102, 0.14);
+      border: 1px solid rgba(37, 211, 102, 0.42);
+      box-shadow: 0 0 18px rgba(37, 211, 102, 0.22);
+    }
+
+    .float-notif-tag {
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #4ADE80;
+      margin-bottom: 2px;
+    }
+
+    .float-notif-text {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #F8FAFC;
+      line-height: 1.28;
+    }
+
+    /* Posiciones 16:9 */
+    .ratio-16-9 .n1 { top: 112px; left: 74px; }
+    .ratio-16-9 .n2 { top: 158px; right: 78px; }
+    .ratio-16-9 .n3 { bottom: 162px; left: 86px; }
+
+    /* Posiciones 9:16 */
+    .ratio-9-16 .n1 { top: 62px; left: 26px; max-width: 280px; }
+    .ratio-9-16 .n2 { top: 152px; right: 24px; max-width: 285px; }
+    .ratio-9-16 .n3 { bottom: 185px; left: 32px; max-width: 335px; }
+
+    .s1-phone-wrap {
+      margin-bottom: 58px;
+      z-index: 5;
+      will-change: transform, opacity;
+    }
+
+    .ratio-9-16 .s1-phone-wrap {
+      margin-top: 72px;
+      margin-bottom: 100px;
+    }
+
+    /* ============================================================
+       ESCENA 2 — EL DOLOR (RELOJ ACELERADO + SIN RESPUESTA)
+       ============================================================ */
+    .pain-clock-pill {
+      align-self: center;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #F8FAFC;
+      transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+    }
+
+    .pain-clock-pill.critical {
+      background: rgba(244, 63, 94, 0.2);
+      border-color: rgba(244, 63, 94, 0.65);
+      color: #FECDD3;
+      box-shadow: 0 0 22px rgba(244, 63, 94, 0.35);
+    }
+
+    .pain-alert-pill {
+      position: absolute;
+      left: 50%;
+      bottom: 118px;
+      transform: translateX(-50%);
+      padding: 13px 24px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(244, 63, 94, 0.18);
+      border: 1.5px solid rgba(244, 63, 94, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 18px 42px -10px rgba(244, 63, 94, 0.52);
+      color: #FFE4E6;
+      font-size: 16px;
+      font-weight: 800;
+      white-space: nowrap;
+      z-index: 20;
+      will-change: transform, opacity;
+    }
+
+    .ratio-9-16 .pain-alert-pill {
+      bottom: 184px;
+      font-size: 14.5px;
+      padding: 12px 18px;
+    }
+
+    /* ============================================================
+       ESCENA 3 — ANILLO IA + FLUJO EN VIVO CONECTADO
+       ============================================================ */
+    .s3-ring-stage {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding-bottom: 65px;
+      z-index: 25;
+      will-change: transform, opacity;
+    }
+
+    .ai-ring-box {
+      position: relative;
+      width: 224px;
+      height: 224px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ai-ring-halo {
+      position: absolute;
+      inset: -28px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(139, 92, 246, 0.55) 0%, rgba(6, 182, 212, 0.28) 48%, transparent 72%);
+      filter: blur(22px);
+    }
+
+    .ai-ring-border {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      padding: 4px;
+      background: conic-gradient(from 0deg, var(--purple), var(--cyan), #FFFFFF, var(--purple));
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      box-shadow: 0 0 38px rgba(139, 92, 246, 0.7);
+    }
+
+    .ai-ring-core {
+      width: 162px;
+      height: 162px;
+      border-radius: 9999px;
+      background: rgba(10, 14, 28, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+
+    .ai-live-badge {
+      margin-top: 26px;
+      padding: 11px 22px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 17px;
+      font-weight: 800;
+      color: #FFFFFF;
+      border: 1px solid rgba(37, 211, 102, 0.5);
+      box-shadow: 0 0 32px -6px rgba(37, 211, 102, 0.45);
+    }
+
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--wa);
+      box-shadow: 0 0 14px var(--wa);
+      display: inline-block;
+    }
+
+    /* Layout de 2 bloques conectados */
+    .s3-board {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 36px 56px 118px;
+      will-change: transform, opacity;
+    }
+
+    .ratio-9-16 .s3-board {
+      padding: 34px 26px 150px;
+    }
+
+    .s3-grid {
+      position: relative;
+      width: 100%;
+      max-width: 1160px;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .ratio-9-16 .s3-grid {
+      flex-direction: column;
+      gap: 16px;
+      max-width: 588px;
+    }
+
+    .s3-chat-card {
+      width: 575px;
+      border-radius: 24px;
+      overflow: hidden;
+      border: 1px solid rgba(37, 211, 102, 0.32);
+      display: flex;
+      flex-direction: column;
+      z-index: 4;
+    }
+
+    .ratio-9-16 .s3-chat-card {
+      width: 100%;
+    }
+
+    .s3-chat-messages {
+      padding: 16px 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      min-height: 360px;
+      background: rgba(8, 11, 20, 0.72);
+    }
+
+    .ratio-9-16 .s3-chat-messages {
+      min-height: 332px;
+      padding: 13px 14px;
+      gap: 8px;
+    }
+
+    .typing-bubble {
+      align-self: flex-end;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 14px;
+      background: rgba(139, 92, 246, 0.24);
+      border: 1px solid rgba(139, 92, 246, 0.5);
+      font-size: 12px;
+      font-weight: 700;
+      color: #DDD6FE;
+    }
+
+    .typing-dots {
+      display: inline-flex;
+      gap: 3px;
+    }
+
+    .typing-dots span {
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: #E9D5FF;
+    }
+
+    /* Conector SVG animado con pulso de luz */
+    .s3-connector-h {
+      width: 108px;
+      height: 220px;
+      flex-shrink: 0;
+      z-index: 2;
+    }
+
+    .s3-connector-v {
+      display: none;
+      width: 240px;
+      height: 44px;
+      flex-shrink: 0;
+      z-index: 2;
+    }
+
+    .ratio-9-16 .s3-connector-h { display: none; }
+    .ratio-9-16 .s3-connector-v { display: block; }
+
+    /* Bloque B: Tarjetas de Calendario y Recepción */
+    .s3-results {
+      width: 445px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      z-index: 4;
+    }
+
+    .ratio-9-16 .s3-results {
+      width: 100%;
+      gap: 14px;
+    }
+
+    .result-card {
+      border-radius: 22px;
+      padding: 18px 20px;
+      transition: border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .result-card.lit-cal {
+      border-color: rgba(37, 211, 102, 0.62);
+      box-shadow: 0 20px 50px -14px rgba(37, 211, 102, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    .result-card.lit-rec {
+      border-color: rgba(6, 182, 212, 0.62);
+      box-shadow: 0 20px 50px -14px rgba(6, 182, 212, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    .result-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .result-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 800;
+      color: #FFFFFF;
+    }
+
+    .result-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+    }
+
+    .cal-event-block {
+      border-radius: 14px;
+      padding: 13px 15px;
+      background: linear-gradient(135deg, rgba(37, 211, 102, 0.22), rgba(6, 182, 212, 0.14));
+      border: 1px solid rgba(37, 211, 102, 0.62);
+      color: #DCFCE7;
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.35;
+      will-change: transform, opacity;
+    }
+
+    .cal-event-sub {
+      margin-top: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(226, 232, 240, 0.85);
+    }
+
+    .rec-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.2), rgba(139, 92, 246, 0.16));
+      border: 1px solid rgba(6, 182, 212, 0.55);
+      color: #CFFAFE;
+      font-size: 13.5px;
+      font-weight: 800;
+      line-height: 1.35;
+      will-change: transform, opacity;
+    }
+
+    /* ============================================================
+       ESCENA 4 — IMPACTO EN 3 TARJETAS
+       ============================================================ */
+    .s4-wrap {
+      width: 100%;
+      max-width: 1120px;
+      padding: 0 56px 76px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .ratio-9-16 .s4-wrap {
+      padding: 0 34px 128px;
+      gap: 22px;
+    }
+
+    .s4-eyebrow {
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #A5F3FC;
+      border: 1px solid rgba(6, 182, 212, 0.38);
+      background: rgba(6, 182, 212, 0.1);
+    }
+
+    .metrics-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+
+    .ratio-9-16 .metrics-grid {
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    .metric-card {
+      border-radius: 26px;
+      padding: 36px 26px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+      position: relative;
+      overflow: hidden;
+      will-change: transform, opacity;
+    }
+
+    .ratio-9-16 .metric-card {
+      flex-direction: row;
+      text-align: left;
+      padding: 26px 28px;
+      gap: 22px;
+    }
+
+    .metric-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      flex-shrink: 0;
+    }
+
+    .metric-num {
+      font-size: 58px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.02;
+      background: linear-gradient(135deg, #FFFFFF 28%, var(--m-color) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .ratio-9-16 .metric-num {
+      font-size: 48px;
+    }
+
+    .metric-desc {
+      font-size: 16.5px;
+      font-weight: 600;
+      color: rgba(226, 232, 240, 0.9);
+      line-height: 1.35;
+    }
+
+    /* ============================================================
+       ESCENA 5 — CIERRE Y CTA + LOGO FINAL
+       ============================================================ */
+    .s5-cta-phase, .s5-outro-phase {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 64px;
+      will-change: transform, opacity;
+    }
+
+    .ratio-9-16 .s5-cta-phase,
+    .ratio-9-16 .s5-outro-phase {
+      padding: 40px 34px;
+    }
+
+    .speech-bubble {
+      position: relative;
+      width: 100%;
+      max-width: 860px;
+      border-radius: 34px 34px 34px 8px;
+      padding: 42px 46px;
+      text-align: center;
+      border: 1.5px solid rgba(139, 92, 246, 0.58);
+      box-shadow:
+        0 28px 80px -18px rgba(139, 92, 246, 0.5),
+        0 0 56px -18px rgba(6, 182, 212, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+
+    .ratio-9-16 .speech-bubble {
+      padding: 34px 26px;
+    }
+
+    .typewriter-text {
+      font-size: 44px;
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: -0.03em;
+      color: #FFFFFF;
+      min-height: 112px;
+    }
+
+    .ratio-9-16 .typewriter-text {
+      font-size: 32px;
+      min-height: 124px;
+    }
+
+    .type-cursor {
+      display: inline-block;
+      width: 3.5px;
+      height: 0.92em;
+      margin-left: 4px;
+      vertical-align: -0.1em;
+      border-radius: 4px;
+      background: linear-gradient(180deg, var(--purple), var(--cyan));
+    }
+
+    .cta-action-wrap {
+      margin-top: 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      will-change: transform, opacity;
+    }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      text-decoration: none;
+      padding: 18px 40px;
+      border-radius: 999px;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: #FFFFFF;
+      background: linear-gradient(135deg, #8B5CF6 0%, #06B6D4 100%);
+      box-shadow:
+        0 18px 44px -10px rgba(6, 182, 212, 0.62),
+        0 0 0 1px rgba(255, 255, 255, 0.22) inset;
+      transition: transform 0.25s var(--ease-apple), box-shadow 0.25s var(--ease-apple);
+    }
+
+    .cta-btn:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 24px 54px -10px rgba(139, 92, 246, 0.72);
+    }
+
+    .cta-micro {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: #CBD5E1;
+      letter-spacing: 0.01em;
+    }
+
+    /* Cierre vectorial nodepath */
+    .outro-glow {
+      position: absolute;
+      width: 520px;
+      height: 220px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.45), rgba(6, 182, 212, 0.35));
+      filter: blur(80px);
+      pointer-events: none;
+    }
+
+    .outro-logo-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .outro-wordmark {
+      font-size: 74px;
+      font-weight: 800;
+      letter-spacing: -0.045em;
+      line-height: 1;
+      color: #FFFFFF;
+    }
+
+    .ratio-9-16 .outro-wordmark {
+      font-size: 58px;
+    }
+
+    .outro-divider {
+      width: 112px;
+      height: 3.5px;
+      border-radius: 999px;
+      margin: 22px 0 18px;
+      background: linear-gradient(90deg, var(--purple), var(--cyan));
+      box-shadow: 0 0 22px rgba(6, 182, 212, 0.7);
+    }
+
+    .outro-url {
+      padding: 10px 28px;
+      border-radius: 999px;
+      font-size: 22px;
+      font-weight: 700;
+      color: #E2E8F0;
+      letter-spacing: 0.02em;
+    }
+
+    /* ============================================================
+       SUBTÍTULOS LIMPIOS (LEGIBLES SIN SONIDO)
+       ============================================================ */
+    .subtitle-wrap {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 30px;
+      display: flex;
+      justify-content: center;
+      padding: 0 44px;
+      z-index: 40;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    .ratio-9-16 .subtitle-wrap {
+      bottom: 52px;
+      padding: 0 26px;
+    }
+
+    .subtitle-pill {
+      max-width: 960px;
+      padding: 14px 28px;
+      border-radius: 18px;
+      background: rgba(7, 9, 19, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      text-align: center;
+      box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.75);
+    }
+
+    .subtitle-text {
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.32;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+    }
+
+    .ratio-9-16 .subtitle-text {
+      font-size: 21px;
+    }
+
+    /* ============================================================
+       BARRA DE PROGRESO FINA INFERIOR
+       ============================================================ */
+    .progress-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      z-index: 60;
+      cursor: pointer;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--purple) 0%, var(--cyan) 65%, var(--wa) 100%);
+      box-shadow: 0 0 14px rgba(6, 182, 212, 0.8);
+      will-change: width;
+    }
+  </style>
+</head>
+<body>
+  <div class="studio-shell">
+    <!-- Barra de vista previa (se oculta automáticamente con ?embed=1) -->
+    <header class="studio-bar" id="studioBar">
+      <div class="studio-brand">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="#06B6D4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M2 17L12 22L22 17" stroke="#8B5CF6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M2 12L12 17L22 12" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Nodepath · Spot Veterinarias (34s)</span>
+        <span class="studio-pill" id="clinicTag">Clínica Veterinaria</span>
+      </div>
+
+      <div class="studio-controls">
+        <button class="ctrl-btn active" id="btnPlayPause" type="button">⏸ Pausar</button>
+        <button class="ctrl-btn" id="btnRestart" type="button">↺ Reiniciar</button>
+        <span class="time-readout" id="timeReadout">00.0s / 34s</span>
+        <button class="ctrl-btn active" id="btnRatio169" type="button">16:9 Web</button>
+        <button class="ctrl-btn" id="btnRatio916" type="button">9:16 Reels</button>
+        <button class="ctrl-btn" id="btnSfx" type="button">🔇 Audio SFX</button>
+      </div>
+    </header>
+
+    <!-- Marco escalable del lienzo animado -->
+    <main class="viewport-wrap" id="viewportWrap">
+      <div class="stage-frame" id="stageFrame">
+        <div class="stage ratio-16-9" id="stage">
+          <!-- Fondo dinámico dark-mode -->
+          <div class="bg-layer">
+            <div class="orb orb-purple" id="orbPurple"></div>
+            <div class="orb orb-cyan" id="orbCyan"></div>
+            <div class="orb orb-danger" id="orbDanger"></div>
+            <div class="bg-grid"></div>
+            <div class="bg-vignette"></div>
+          </div>
+
+          <!-- ======================================================
+               ESCENA 1 (0.0s – 5.0s) — Contexto y demanda constante
+               ====================================================== -->
+          <section class="scene" id="scene1">
+            <div class="camera-rig" id="s1Camera">
+              <svg class="s1-svg-line" viewBox="0 0 1280 720" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="s1Grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.15"/>
+                    <stop offset="50%" stop-color="#8B5CF6" stop-opacity="0.95"/>
+                    <stop offset="100%" stop-color="#06B6D4" stop-opacity="0.95"/>
+                  </linearGradient>
+                  <filter id="s1Glow" x="-20%" y="-40%" width="140%" height="180%">
+                    <feGaussianBlur stdDeviation="7" result="blur"/>
+                    <feMerge>
+                      <feMergeNode in="blur"/>
+                      <feMergeNode in="SourceGraphic"/>
+                    </feMerge>
+                  </filter>
+                </defs>
+                <path id="s1NeonPath"
+                  d="M -30 350 C 310 285, 760 415, 1310 330"
+                  fill="none" stroke="url(#s1Grad)" stroke-width="4" stroke-linecap="round"
+                  stroke-dasharray="1600" stroke-dashoffset="1600" filter="url(#s1Glow)"/>
+              </svg>
+
+              <!-- 3 Notificaciones flotantes glassmorphism -->
+              <div class="glass float-notif n1" id="s1Notif1">
+                <div class="float-icon">💉</div>
+                <div>
+                  <div class="float-notif-tag">WhatsApp · Ahora</div>
+                  <div class="float-notif-text" data-bind="s1Notif1"></div>
+                </div>
+              </div>
+
+              <div class="glass float-notif n2" id="s1Notif2">
+                <div class="float-icon">✂️</div>
+                <div>
+                  <div class="float-notif-tag">WhatsApp · Ahora</div>
+                  <div class="float-notif-text" data-bind="s1Notif2"></div>
+                </div>
+              </div>
+
+              <div class="glass float-notif n3" id="s1Notif3">
+                <div class="float-icon">🐾</div>
+                <div>
+                  <div class="float-notif-tag">WhatsApp · Urgente</div>
+                  <div class="float-notif-text" data-bind="s1Notif3"></div>
+                </div>
+              </div>
+
+              <!-- Mockup iPhone centrado -->
+              <div class="s1-phone-wrap" id="s1Phone">
+                <div class="iphone">
+                  <div class="iphone-screen">
+                    <div class="iphone-statusbar">
+                      <span>21:15</span>
+                      <div class="dynamic-island"></div>
+                      <span>5G 100%</span>
+                    </div>
+                    <div class="wa-header">
+                      <div class="wa-avatar">🐾</div>
+                      <div>
+                        <div class="wa-title" data-clinic-name>Clínica Veterinaria</div>
+                        <div class="wa-sub"><span class="pulse-dot" style="width:7px;height:7px;"></span> WhatsApp oficial</div>
+                      </div>
+                    </div>
+                    <div class="wa-chat-body">
+                      <div class="wa-msg in" id="s1Msg1">
+                        <span data-bind="s1Notif1"></span>
+                        <div class="wa-meta">21:14</div>
+                      </div>
+                      <div class="wa-msg in" id="s1Msg2">
+                        <span data-bind="s1Notif2"></span>
+                        <div class="wa-meta">21:15</div>
+                      </div>
+                      <div class="wa-msg in" id="s1Msg3">
+                        <span data-bind="s1Notif3"></span>
+                        <div class="wa-meta">21:15</div>
+                      </div>
+                    </div>
+                    <div class="iphone-home"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ======================================================
+               ESCENA 2 (5.0s – 11.5s) — El dolor real de la clínica
+               ====================================================== -->
+          <section class="scene" id="scene2">
+            <div class="camera-rig" id="s2Camera">
+              <!-- Tarjetas laterales atenuadas -->
+              <div class="glass float-notif n1" id="s2Dim1" style="filter: blur(2.5px) grayscale(0.75);">
+                <div class="float-icon">💉</div>
+                <div class="float-notif-text" data-bind="s1Notif1"></div>
+              </div>
+              <div class="glass float-notif n2" id="s2Dim2" style="filter: blur(2.5px) grayscale(0.75);">
+                <div class="float-icon">✂️</div>
+                <div class="float-notif-text" data-bind="s1Notif2"></div>
+              </div>
+
+              <!-- Celular haciendo zoom con reloj acelerado -->
+              <div class="s1-phone-wrap" id="s2Phone">
+                <div class="iphone" id="s2IphoneFrame">
+                  <div class="iphone-screen">
+                    <div class="iphone-statusbar">
+                      <span id="s2StatusClock">21:15</span>
+                      <div class="dynamic-island"></div>
+                      <span>5G</span>
+                    </div>
+                    <div class="wa-header">
+                      <div class="wa-avatar">🐾</div>
+                      <div>
+                        <div class="wa-title" data-clinic-name>Clínica Veterinaria</div>
+                        <div class="wa-sub muted">Fuera de horario</div>
+                      </div>
+                      <div class="wa-unread-badge" id="s2UnreadBadge">3 sin leer</div>
+                    </div>
+                    <div class="wa-chat-body" style="background: radial-gradient(circle at 50% 60%, rgba(244,63,94,0.11), transparent 68%), rgba(8,11,20,0.72);">
+                      <div class="pain-clock-pill" id="s2ClockPill">
+                        <span>🕒</span>
+                        <span id="s2ClockText">21:15</span>
+                      </div>
+
+                      <div class="wa-msg in">
+                        <span data-bind="s1Notif1"></span>
+                        <div class="wa-meta">21:15 <span style="color:#64748B;">✓✓</span></div>
+                      </div>
+
+                      <div class="wa-msg in" id="s2Msg2">
+                        <span data-bind="s1Notif3"></span>
+                        <div class="wa-meta">21:42 <span style="color:#64748B;">✓✓</span></div>
+                      </div>
+
+                      <div class="wa-msg in" id="s2Msg3">
+                        <span>¿Hola? ¿Hay alguien disponible para mañana?</span>
+                        <div class="wa-meta">22:40 <span style="color:#64748B;">✓✓</span></div>
+                      </div>
+                    </div>
+                    <div class="iphone-home"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Alerta roja pill -->
+            <div class="pain-alert-pill" id="s2AlertPill">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FB7185" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+              </svg>
+              <span data-bind="s2Alert"></span>
+            </div>
+          </section>
+
+          <!-- ======================================================
+               ESCENA 3 (11.5s – 23.0s) — La solución en vivo (Nodepath)
+               ====================================================== -->
+          <section class="scene" id="scene3">
+            <!-- Fase A: Destello anillo circular neón morado/cian + isotipo Nodepath -->
+            <div class="s3-ring-stage" id="s3RingStage">
+              <div class="ai-ring-box">
+                <div class="ai-ring-halo"></div>
+                <div class="ai-ring-border" id="s3RingSpinner"></div>
+                <div class="ai-ring-core">
+                  <!-- Isotipo geométrico Nodepath: 3 capas isométricas en SVG blanco -->
+                  <svg width="78" height="78" viewBox="0 0 24 24" fill="none" aria-label="Nodepath">
+                    <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M2 17L12 22L22 17" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M2 12L12 17L22 12" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="glass ai-live-badge">
+                <span class="pulse-dot"></span>
+                <span>Asistente IA · Activo 24/7</span>
+              </div>
+            </div>
+
+            <!-- Fase B: 2 Bloques conectados por línea SVG animada con pulso de luz -->
+            <div class="s3-board" id="s3Board">
+              <div class="s3-grid">
+                <!-- Bloque A: Chat de WhatsApp en vivo -->
+                <div class="glass s3-chat-card" id="s3ChatCard">
+                  <div class="wa-header" style="padding: 12px 16px;">
+                    <div class="wa-avatar">🐾</div>
+                    <div>
+                      <div class="wa-title" style="max-width: 280px;" data-clinic-name>Clínica Veterinaria</div>
+                      <div class="wa-sub"><span class="pulse-dot" style="width:7px;height:7px;"></span> Asistente IA · Activo 24/7</div>
+                    </div>
+                    <div class="speed-chip" style="margin-left:auto;font-size:11px;padding:4px 10px;">WhatsApp en vivo</div>
+                  </div>
+                  <div class="s3-chat-messages">
+                    <div class="wa-msg in" id="s3m1">
+                      <span data-bind="chatTutor1"></span>
+                      <div class="wa-meta">21:32</div>
+                    </div>
+
+                    <div class="typing-bubble" id="s3Typing">
+                      <span>escribiendo</span>
+                      <span class="typing-dots"><span></span><span></span><span></span></span>
+                    </div>
+
+                    <div class="wa-msg out" id="s3m2">
+                      <span data-bind="chatAi1"></span>
+                      <div class="wa-meta">
+                        <span class="speed-chip">&lt; 3 seg</span>
+                        <span>21:32</span>
+                        <span style="color:#38BDF8;">✓✓</span>
+                      </div>
+                    </div>
+
+                    <div class="wa-msg in" id="s3m3">
+                      <span data-bind="chatTutor2"></span>
+                      <div class="wa-meta">21:33</div>
+                    </div>
+
+                    <div class="wa-msg out" id="s3m4">
+                      <span data-bind="chatAi2"></span>
+                      <div class="wa-meta">21:33 <span style="color:#38BDF8;">✓✓</span></div>
+                    </div>
+
+                    <div class="wa-msg in" id="s3m5">
+                      <span data-bind="chatTutor3"></span>
+                      <div class="wa-meta">21:33</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Conector SVG Horizontal (16:9) -->
+                <svg class="s3-connector-h" viewBox="0 0 108 220" fill="none">
+                  <defs>
+                    <linearGradient id="connGradH" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stop-color="#8B5CF6"/>
+                      <stop offset="100%" stop-color="#06B6D4"/>
+                    </linearGradient>
+                  </defs>
+                  <path d="M 0 110 C 44 110, 56 58, 108 58" stroke="rgba(255,255,255,0.12)" stroke-width="2.5" stroke-dasharray="5 5"/>
+                  <path d="M 0 110 C 44 110, 56 164, 108 164" stroke="rgba(255,255,255,0.12)" stroke-width="2.5" stroke-dasharray="5 5"/>
+                  <path id="connPathH1" d="M 0 110 C 44 110, 56 58, 108 58" stroke="url(#connGradH)" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="160" stroke-dashoffset="160"/>
+                  <path id="connPathH2" d="M 0 110 C 44 110, 56 164, 108 164" stroke="url(#connGradH)" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="160" stroke-dashoffset="160"/>
+                  <circle id="pulseH1" r="6" fill="#FFFFFF" opacity="0"/>
+                  <circle id="pulseH2" r="6" fill="#67E8F9" opacity="0"/>
+                </svg>
+
+                <!-- Conector SVG Vertical (9:16) -->
+                <svg class="s3-connector-v" viewBox="0 0 240 44" fill="none">
+                  <defs>
+                    <linearGradient id="connGradV" gradientUnits="userSpaceOnUse" x1="120" y1="0" x2="120" y2="44">
+                      <stop offset="0%" stop-color="#8B5CF6"/>
+                      <stop offset="100%" stop-color="#06B6D4"/>
+                    </linearGradient>
+                  </defs>
+                  <path d="M 120 0 L 120 44" stroke="rgba(255,255,255,0.14)" stroke-width="2.5" stroke-dasharray="4 4"/>
+                  <path id="connPathV" d="M 120 0 L 120 44" stroke="url(#connGradV)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="50" stroke-dashoffset="50"/>
+                  <circle id="pulseV" cx="120" cy="0" r="6" fill="#FFFFFF" opacity="0"/>
+                </svg>
+
+                <!-- Bloque B: Tarjetas de resultado (Calendario + Recepción) -->
+                <div class="s3-results">
+                  <div class="glass result-card" id="s3CalCard">
+                    <div class="result-head">
+                      <div class="result-title-group">
+                        <div class="result-icon" style="background: rgba(37,211,102,0.16); border: 1px solid rgba(37,211,102,0.45);">📅</div>
+                        <div>
+                          <div>Calendario</div>
+                          <div style="font-size:11.5px;font-weight:600;color:#94A3B8;" data-clinic-name>Clínica Veterinaria</div>
+                        </div>
+                      </div>
+                      <span class="speed-chip" id="s3CalStatus" style="opacity:0;">Confirmada</span>
+                    </div>
+                    <div class="cal-event-block" id="s3CalBlock">
+                      <div data-bind="calendarBlock"></div>
+                      <div class="cal-event-sub" data-bind="calendarSub"></div>
+                    </div>
+                  </div>
+
+                  <div class="glass result-card" id="s3RecCard">
+                    <div class="result-head">
+                      <div class="result-title-group">
+                        <div class="result-icon" style="background: rgba(6,182,212,0.16); border: 1px solid rgba(6,182,212,0.45);">🏥</div>
+                        <div>
+                          <div>Recepción</div>
+                          <div style="font-size:11.5px;font-weight:600;color:#94A3B8;">Agenda ordenada sin interrupciones</div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="rec-pill" id="s3RecPill">
+                      <span data-bind="receptionBadge"></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ======================================================
+               ESCENA 4 (23.0s – 29.0s) — Impacto en 3 tarjetas
+               ====================================================== -->
+          <section class="scene" id="scene4">
+            <div class="camera-rig" id="s4Camera">
+              <div class="s4-wrap">
+                <div class="s4-eyebrow">Resultados desde el primer día</div>
+                <div class="metrics-grid">
+                  <div class="glass metric-card" id="s4Card1" style="--m-color: #8B5CF6; border-color: rgba(139,92,246,0.34);">
+                    <div class="metric-icon" style="background: rgba(139,92,246,0.18); border: 1px solid rgba(139,92,246,0.48);">🌙</div>
+                    <div>
+                      <div class="metric-num" id="s4Num1">0/7</div>
+                      <div class="metric-desc" data-bind="metric1Desc"></div>
+                    </div>
+                  </div>
+
+                  <div class="glass metric-card" id="s4Card2" style="--m-color: #25D366; border-color: rgba(37,211,102,0.34);">
+                    <div class="metric-icon" style="background: rgba(37,211,102,0.18); border: 1px solid rgba(37,211,102,0.48);">⚡</div>
+                    <div>
+                      <div class="metric-num" id="s4Num2">&lt; 0 seg</div>
+                      <div class="metric-desc" data-bind="metric2Desc"></div>
+                    </div>
+                  </div>
+
+                  <div class="glass metric-card" id="s4Card3" style="--m-color: #06B6D4; border-color: rgba(6,182,212,0.34);">
+                    <div class="metric-icon" style="background: rgba(6,182,212,0.18); border: 1px solid rgba(6,182,212,0.48);">🐾</div>
+                    <div>
+                      <div class="metric-num" id="s4Num3">0 min</div>
+                      <div class="metric-desc" data-bind="metric3Desc"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ======================================================
+               ESCENA 5 (29.0s – 34.0s) — Cierre y CTA + Logo Nodepath
+               ====================================================== -->
+          <section class="scene" id="scene5">
+            <!-- Fase A: Globo luminoso typewriter + CTA -->
+            <div class="s5-cta-phase" id="s5CtaPhase">
+              <div class="glass speech-bubble" id="s5Bubble">
+                <div class="typewriter-text">
+                  <span id="s5Typed"></span><span class="type-cursor" id="s5Cursor"></span>
+                </div>
+              </div>
+
+              <div class="cta-action-wrap" id="s5Action">
+                <a class="cta-btn" id="s5CtaLink" href="#" target="_blank" rel="noopener noreferrer">
+                  <span data-bind="ctaButton"></span>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+                  </svg>
+                </a>
+                <div class="cta-micro" data-bind="ctaMicro"></div>
+              </div>
+            </div>
+
+            <!-- Fase B: Cierre final elegante con logo SVG nodepath + nodepath.cl -->
+            <div class="s5-outro-phase" id="s5OutroPhase">
+              <div class="outro-glow"></div>
+              <div class="outro-logo-row">
+                <svg width="70" height="70" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="#06B6D4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M2 17L12 22L22 17" stroke="#8B5CF6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M2 12L12 17L22 12" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="outro-wordmark">nodepath</span>
+              </div>
+              <div class="outro-divider"></div>
+              <div class="glass outro-url" data-bind="brandUrl"></div>
+            </div>
+          </section>
+
+          <!-- Subtítulo unificado legible sin sonido -->
+          <div class="subtitle-wrap" id="subtitleWrap">
+            <div class="subtitle-pill">
+              <div class="subtitle-text" id="subtitleText"></div>
+            </div>
+          </div>
+
+          <!-- Barra de progreso fina inferior (interactiva) -->
+          <div class="progress-track" id="progressTrack" title="Haz clic para saltar a cualquier segundo">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    /**
+     * ========================================================================
+     * 1. CONFIGURACIÓN EDITABLE (100% ENFOCADA EN CLÍNICAS VETERINARIAS)
+     * ========================================================================
+     * Edita cualquier texto, precio, horario o enlace aquí.
+     * También puedes sobreescribir el nombre vía URL: ?clinica=Vet+San+Lucas
+     */
+    const CONFIG = {
+      clinica: "Clínica Veterinaria",
+      brandUrl: "nodepath.cl",
+      whatsappUrl: "https://wa.me/56954679270?text=Hola%20Nodepath%2C%20quiero%20probar%2015%20d%C3%ADas%20gratis%20el%20asistente%20IA%20para%20mi%20cl%C3%ADnica%20veterinaria",
+      durationSec: 34.0,
+
+      // Escena 1 (0.0s – 5.0s)
+      s1Notif1: '"¿Valor vacuna séxtuple?"',
+      s1Notif2: '"¿Hora para baño mañana?"',
+      s1Notif3: '"Mi perro cojea, ¿tienen hora hoy?"',
+      s1Subtitle: "Los tutores te escriben a toda hora por WhatsApp.",
+
+      // Escena 2 (5.0s – 11.5s)
+      s2Clocks: ["21:15", "22:40", "Mañana 09:30"],
+      s2Alert: "Sin respuesta · Paciente agendó en otra clínica",
+      s2Subtitle: "Entre consultas, recepción llena o fuera de horario... si tardas en responder, el cliente se va.",
+
+      // Escena 3 (11.5s – 23.0s)
+      chatTutor1: "Hola, ¿cuánto sale la vacuna séxtuple para mi perro y tienen hora mañana?",
+      chatAi1: "¡Hola! La séxtuple cuesta $22.000 e incluye revisión general. ¿Qué edad y peso aprox. tiene tu perrito?",
+      chatTutor2: "Tiene 1 año, pesa unos 12 kg.",
+      chatAi2: "¡Súper! Mañana tenemos hora a las 11:00 o 16:30. ¿Cuál te acomoda?",
+      chatTutor3: "A las 11:00 por favor",
+      calendarBlock: "✓ Mañana 11:00 · Vacuna Séxtuple (Perro 12 kg)",
+      calendarSub: "Recordatorio automático enviado al tutor por WhatsApp",
+      receptionBadge: "✓ Urgencias filtradas · Mismo número de WhatsApp",
+      s3Subtitle: "Con Nodepath, tu WhatsApp responde al instante, filtra consultas y agenda horas solo.",
+
+      // Escena 4 (23.0s – 29.0s)
+      metric1Desc: "Atiende de noche, domingos y festivos",
+      metric2Desc: "Responde valores y horarios al instante",
+      metric3Desc: "Te lo dejamos configurado por WhatsApp",
+      s4Subtitle: "Sin cambiar tu número. Sin reemplazar a tu equipo.",
+
+      // Escena 5 (29.0s – 34.0s)
+      s5Headline: "Tu equipo cuida mascotas. Tu asistente agenda las horas.",
+      ctaButton: "Prueba 15 días GRATIS",
+      ctaMicro: "Sin tarjeta · Configuración incluida"
+    };
+
+    /**
+     * ========================================================================
+     * 2. PARÁMETROS POR URL (?clinica=..., ?embed=1, ?ratio=16:9 | 9:16)
+     * ========================================================================
+     */
+    const params = new URLSearchParams(window.location.search);
+    const paramClinica = params.get("clinica");
+    const isEmbed = params.get("embed") === "1" || params.get("embed") === "true";
+    const paramRatio = params.get("ratio");
+
+    if (paramClinica && paramClinica.trim()) {
+      CONFIG.clinica = paramClinica.trim().slice(0, 48);
+    }
+
+    if (isEmbed) {
+      document.body.classList.add("is-embed");
+    }
+
+    let currentRatio =
+      paramRatio === "9:16"
+        ? "9:16"
+        : paramRatio === "16:9"
+          ? "16:9"
+          : (window.innerHeight > window.innerWidth * 1.15 ? "9:16" : "16:9");
+
+    // Inyección segura de textos desde CONFIG (textContent evita XSS)
+    document.querySelectorAll("[data-bind]").forEach((el) => {
+      const key = el.getAttribute("data-bind");
+      if (CONFIG[key] !== undefined) el.textContent = CONFIG[key];
+    });
+    document.querySelectorAll("[data-clinic-name]").forEach((el) => {
+      el.textContent = CONFIG.clinica;
+    });
+    document.getElementById("clinicTag").textContent = CONFIG.clinica;
+    document.getElementById("s5CtaLink").href = CONFIG.whatsappUrl;
+
+    /**
+     * ========================================================================
+     * 3. SINTETIZADOR WEB AUDIO API (SFX SUTILES, SILENCIADO POR DEFECTO)
+     * ========================================================================
+     */
+    const SoundFX = (() => {
+      let ctx = null;
+      let enabled = false;
+
+      const ensureCtx = () => {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === "suspended") ctx.resume();
+        return ctx;
+      };
+
+      const playTone = ({ freq = 660, freqEnd = null, type = "sine", duration = 0.14, gain = 0.08, delay = 0 }) => {
+        if (!enabled) return;
+        const c = ensureCtx();
+        if (!c) return;
+        const now = c.currentTime + delay;
+        const osc = c.createOscillator();
+        const g = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (freqEnd !== null) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
+        }
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.exponentialRampToValueAtTime(gain, now + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(g);
+        g.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      };
+
+      return {
+        isEnabled: () => enabled,
+        toggle: () => {
+          enabled = !enabled;
+          if (enabled) {
+            ensureCtx();
+            // Confirmación suave al activar audio
+            playTone({ freq: 587, freqEnd: 880, type: "sine", duration: 0.12, gain: 0.05 });
+          }
+          return enabled;
+        },
+        // Ping suave estilo WhatsApp
+        ping: () => {
+          playTone({ freq: 740, type: "sine", duration: 0.09, gain: 0.06, delay: 0 });
+          playTone({ freq: 988, type: "sine", duration: 0.14, gain: 0.055, delay: 0.06 });
+        },
+        // Tic-tac acelerado del reloj en Escena 2
+        tick: (urgent = false) => {
+          playTone({
+            freq: urgent ? 1180 : 880,
+            freqEnd: urgent ? 620 : 520,
+            type: "triangle",
+            duration: 0.045,
+            gain: urgent ? 0.05 : 0.035
+          });
+        },
+        // Alerta roja sutil
+        alert: () => {
+          playTone({ freq: 320, freqEnd: 220, type: "sine", duration: 0.24, gain: 0.07 });
+          playTone({ freq: 240, freqEnd: 170, type: "triangle", duration: 0.26, gain: 0.045, delay: 0.12 });
+        },
+        // Pulso futurista al activar anillo IA Nodepath
+        aiPulse: () => {
+          playTone({ freq: 220, freqEnd: 660, type: "sine", duration: 0.42, gain: 0.075 });
+          playTone({ freq: 440, freqEnd: 880, type: "triangle", duration: 0.36, gain: 0.04, delay: 0.06 });
+        },
+        // Chime armónico limpio al agendar hora en Calendario
+        chime: () => {
+          playTone({ freq: 523.25, type: "sine", duration: 0.24, gain: 0.065, delay: 0 });
+          playTone({ freq: 659.25, type: "sine", duration: 0.26, gain: 0.06, delay: 0.07 });
+          playTone({ freq: 1046.5, type: "sine", duration: 0.38, gain: 0.055, delay: 0.14 });
+        }
+      };
+    })();
+
+    // Marcadores exactos de SFX a lo largo de los 34s
+    const SFX_CUES = [
+      { id: "s1p1", t: 0.85, fn: () => SoundFX.ping() },
+      { id: "s1p2", t: 1.55, fn: () => SoundFX.ping() },
+      { id: "s1p3", t: 2.25, fn: () => SoundFX.ping() },
+      { id: "s2t1", t: 5.8,  fn: () => SoundFX.tick(false) },
+      { id: "s2t2", t: 6.5,  fn: () => SoundFX.tick(false) },
+      { id: "s2t3", t: 7.2,  fn: () => SoundFX.tick(true) },
+      { id: "s2t4", t: 7.9,  fn: () => SoundFX.tick(true) },
+      { id: "s2al", t: 8.65, fn: () => SoundFX.alert() },
+      { id: "s3ai", t: 11.55, fn: () => SoundFX.aiPulse() },
+      { id: "s3m2", t: 15.65, fn: () => SoundFX.ping() },
+      { id: "s3m4", t: 17.55, fn: () => SoundFX.ping() },
+      { id: "s3cal", t: 19.65, fn: () => SoundFX.chime() },
+      { id: "s4m1", t: 23.4, fn: () => SoundFX.ping() },
+      { id: "s5end", t: 32.15, fn: () => SoundFX.chime() }
+    ];
+
+    /**
+     * ========================================================================
+     * 4. HELPERS MATEMÁTICOS (CURVAS SUAVES TIPO APPLE/SPOKI)
+     * ========================================================================
+     */
+    const clamp = (v, min = 0, max = 1) => Math.max(min, Math.min(max, v));
+    const norm = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+    const lerp = (a, b, p) => a + (b - a) * p;
+    // Curva cubic-bezier(0.22, 1, 0.36, 1) aproximada de alta suavidad
+    const easeOutExpo = (x) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
+    const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
+    const easeInOutCubic = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+    // Spring suave sin rebote exagerado
+    const easeOutBackSoft = (x) => {
+      const c1 = 1.15;
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+    };
+
+    const sceneEnvelope = (t, start, end, fadeIn = 0.45, fadeOut = 0.45) => {
+      if (t < start || t > end) return 0;
+      const enter = norm(t, start, start + fadeIn);
+      const exit = end >= CONFIG.durationSec ? 1 : 1 - norm(t, end - fadeOut, end);
+      return easeOutCubic(enter) * easeOutCubic(exit);
+    };
+
+    /**
+     * ========================================================================
+     * 5. ESCALADO RESPONSIVE PROPORCIONAL (16:9 y 9:16)
+     * ========================================================================
+     */
+    const viewportWrap = document.getElementById("viewportWrap");
+    const stageFrame = document.getElementById("stageFrame");
+    const stage = document.getElementById("stage");
+    const btnRatio169 = document.getElementById("btnRatio169");
+    const btnRatio916 = document.getElementById("btnRatio916");
+
+    function applyStageLayout() {
+      const isVertical = currentRatio === "9:16";
+      stage.classList.toggle("ratio-9-16", isVertical);
+      stage.classList.toggle("ratio-16-9", !isVertical);
+
+      btnRatio169.classList.toggle("active", !isVertical);
+      btnRatio916.classList.toggle("active", isVertical);
+
+      const logicalW = isVertical ? 640 : 1280;
+      const logicalH = isVertical ? 1138 : 720;
+
+      const availW = viewportWrap.clientWidth || window.innerWidth;
+      const availH = viewportWrap.clientHeight || window.innerHeight;
+      const scale = Math.min(availW / logicalW, availH / logicalH);
+
+      stageFrame.style.width = `${Math.floor(logicalW * scale)}px`;
+      stageFrame.style.height = `${Math.floor(logicalH * scale)}px`;
+      stage.style.transform = `scale(${scale})`;
+    }
+
+    const resizeObs = new ResizeObserver(applyStageLayout);
+    resizeObs.observe(viewportWrap);
+    window.addEventListener("resize", applyStageLayout);
+    applyStageLayout();
+
+    /**
+     * ========================================================================
+     * 6. REFERENCIAS DOM + RENDER DETERMINISTA DEL TIMELINE (34.0s)
+     * ========================================================================
+     */
+    const el = {
+      orbPurple: document.getElementById("orbPurple"),
+      orbCyan: document.getElementById("orbCyan"),
+      orbDanger: document.getElementById("orbDanger"),
+      progressFill: document.getElementById("progressFill"),
+      timeReadout: document.getElementById("timeReadout"),
+      subtitleWrap: document.getElementById("subtitleWrap"),
+      subtitleText: document.getElementById("subtitleText"),
+
+      // Escena 1
+      s1: document.getElementById("scene1"),
+      s1Camera: document.getElementById("s1Camera"),
+      s1NeonPath: document.getElementById("s1NeonPath"),
+      s1Phone: document.getElementById("s1Phone"),
+      s1Notif1: document.getElementById("s1Notif1"),
+      s1Notif2: document.getElementById("s1Notif2"),
+      s1Notif3: document.getElementById("s1Notif3"),
+      s1Msg1: document.getElementById("s1Msg1"),
+      s1Msg2: document.getElementById("s1Msg2"),
+      s1Msg3: document.getElementById("s1Msg3"),
+
+      // Escena 2
+      s2: document.getElementById("scene2"),
+      s2Camera: document.getElementById("s2Camera"),
+      s2Dim1: document.getElementById("s2Dim1"),
+      s2Dim2: document.getElementById("s2Dim2"),
+      s2Phone: document.getElementById("s2Phone"),
+      s2IphoneFrame: document.getElementById("s2IphoneFrame"),
+      s2ClockPill: document.getElementById("s2ClockPill"),
+      s2ClockText: document.getElementById("s2ClockText"),
+      s2StatusClock: document.getElementById("s2StatusClock"),
+      s2UnreadBadge: document.getElementById("s2UnreadBadge"),
+      s2Msg2: document.getElementById("s2Msg2"),
+      s2Msg3: document.getElementById("s2Msg3"),
+      s2AlertPill: document.getElementById("s2AlertPill"),
+
+      // Escena 3
+      s3: document.getElementById("scene3"),
+      s3RingStage: document.getElementById("s3RingStage"),
+      s3RingSpinner: document.getElementById("s3RingSpinner"),
+      s3Board: document.getElementById("s3Board"),
+      s3m1: document.getElementById("s3m1"),
+      s3Typing: document.getElementById("s3Typing"),
+      s3m2: document.getElementById("s3m2"),
+      s3m3: document.getElementById("s3m3"),
+      s3m4: document.getElementById("s3m4"),
+      s3m5: document.getElementById("s3m5"),
+      connPathH1: document.getElementById("connPathH1"),
+      connPathH2: document.getElementById("connPathH2"),
+      pulseH1: document.getElementById("pulseH1"),
+      pulseH2: document.getElementById("pulseH2"),
+      connPathV: document.getElementById("connPathV"),
+      pulseV: document.getElementById("pulseV"),
+      s3CalCard: document.getElementById("s3CalCard"),
+      s3CalBlock: document.getElementById("s3CalBlock"),
+      s3CalStatus: document.getElementById("s3CalStatus"),
+      s3RecCard: document.getElementById("s3RecCard"),
+      s3RecPill: document.getElementById("s3RecPill"),
+
+      // Escena 4
+      s4: document.getElementById("scene4"),
+      s4Camera: document.getElementById("s4Camera"),
+      s4Card1: document.getElementById("s4Card1"),
+      s4Card2: document.getElementById("s4Card2"),
+      s4Card3: document.getElementById("s4Card3"),
+      s4Num1: document.getElementById("s4Num1"),
+      s4Num2: document.getElementById("s4Num2"),
+      s4Num3: document.getElementById("s4Num3"),
+
+      // Escena 5
+      s5: document.getElementById("scene5"),
+      s5CtaPhase: document.getElementById("s5CtaPhase"),
+      s5Bubble: document.getElementById("s5Bubble"),
+      s5Typed: document.getElementById("s5Typed"),
+      s5Cursor: document.getElementById("s5Cursor"),
+      s5Action: document.getElementById("s5Action"),
+      s5OutroPhase: document.getElementById("s5OutroPhase")
+    };
+
+    const setCardAnim = (node, p, yOffset = 26, scaleFrom = 0.92, floatOffset = 0) => {
+      const eased = easeOutExpo(p);
+      node.style.opacity = eased.toFixed(3);
+      node.style.transform = `translate3d(0, ${(1 - eased) * yOffset + floatOffset}px, 0) scale(${lerp(scaleFrom, 1, eased).toFixed(3)})`;
+    };
+
+    const setMsgAnim = (node, p) => {
+      if (p <= 0) {
+        node.style.display = "none";
+        return;
+      }
+      node.style.display = "block";
+      const e = easeOutExpo(p);
+      node.style.opacity = e.toFixed(3);
+      node.style.transform = `translate3d(0, ${(1 - e) * 14}px, 0) scale(${lerp(0.96, 1, e).toFixed(3)})`;
+    };
+
+    function renderAt(t) {
+      // Barra de progreso y reloj de estudio
+      const pct = clamp(t / CONFIG.durationSec, 0, 1) * 100;
+      el.progressFill.style.width = `${pct.toFixed(2)}%`;
+      el.timeReadout.textContent = `${t.toFixed(1).padStart(4, "0")}s / ${CONFIG.durationSec}s`;
+
+      // Orbes radiales con movimiento orgánico continuo
+      el.orbPurple.style.transform = `translate3d(${Math.sin(t * 0.45) * 42}px, ${Math.cos(t * 0.35) * 28}px, 0)`;
+      el.orbCyan.style.transform = `translate3d(${Math.cos(t * 0.4) * 46}px, ${Math.sin(t * 0.5) * 30}px, 0)`;
+
+      // Brillo rojo ambiental solo en Escena 2 (5.0s – 11.5s)
+      const dangerAlpha =
+        t >= 5.0 && t <= 11.6
+          ? easeOutCubic(norm(t, 5.2, 8.6)) * (1 - norm(t, 10.9, 11.6))
+          : 0;
+      el.orbDanger.style.opacity = dangerAlpha.toFixed(3);
+
+      // ------------------------------------------------------------------
+      // ESCENA 1 (0.0s – 5.0s) — Contexto y demanda constante
+      // ------------------------------------------------------------------
+      const s1Op = sceneEnvelope(t, 0.0, 5.3, 0.35, 0.45);
+      el.s1.style.opacity = s1Op.toFixed(3);
+      el.s1.classList.toggle("is-active", s1Op > 0.02);
+      if (s1Op > 0) {
+        const lt = t;
+        const zoom = lerp(0.97, 1.045, easeOutCubic(norm(lt, 0, 5.0)));
+        el.s1Camera.style.transform = `scale(${zoom.toFixed(4)})`;
+
+        // Línea neón dibujándose de izquierda a derecha
+        const lineP = easeOutExpo(norm(lt, 0.05, 1.55));
+        el.s1NeonPath.setAttribute("stroke-dashoffset", (1600 * (1 - lineP)).toFixed(1));
+
+        // Celular entrando suave
+        setCardAnim(el.s1Phone, norm(lt, 0.15, 0.95), 42, 0.93, 0);
+
+        // 3 notificaciones flotantes + mensajes dentro del celular
+        setCardAnim(el.s1Notif1, norm(lt, 0.80, 1.55), 24, 0.9, Math.sin(lt * 2.1) * 5);
+        setCardAnim(el.s1Notif2, norm(lt, 1.45, 2.20), 24, 0.9, Math.sin(lt * 2.1 + 1.7) * 5);
+        setCardAnim(el.s1Notif3, norm(lt, 2.15, 2.90), 24, 0.9, Math.sin(lt * 2.1 + 3.2) * 5);
+
+        setMsgAnim(el.s1Msg1, norm(lt, 0.85, 1.35));
+        setMsgAnim(el.s1Msg2, norm(lt, 1.55, 2.05));
+        setMsgAnim(el.s1Msg3, norm(lt, 2.25, 2.75));
+      }
+
+      // ------------------------------------------------------------------
+      // ESCENA 2 (5.0s – 11.5s) — El dolor real de la clínica
+      // ------------------------------------------------------------------
+      const s2Op = sceneEnvelope(t, 4.9, 11.7, 0.45, 0.45);
+      el.s2.style.opacity = s2Op.toFixed(3);
+      el.s2.classList.toggle("is-active", s2Op > 0.02);
+      if (s2Op > 0) {
+        const lt = t - 5.0; // 0 -> 6.5s
+        const zoom = lerp(1.0, 1.15, easeOutCubic(norm(lt, 0, 6.2)));
+        el.s2Camera.style.transform = `scale(${zoom.toFixed(4)})`;
+
+        // Tarjetas laterales se atenúan
+        const dim = lerp(0.55, 0.13, easeOutCubic(norm(lt, 0, 1.5)));
+        el.s2Dim1.style.opacity = dim.toFixed(3);
+        el.s2Dim2.style.opacity = dim.toFixed(3);
+
+        // Reloj digital avanza aceleradamente: 21:15 -> 22:40 -> Mañana 09:30
+        const clockIdx = lt < 1.55 ? 0 : lt < 3.0 ? 1 : 2;
+        el.s2ClockText.textContent = CONFIG.s2Clocks[clockIdx];
+        el.s2StatusClock.textContent = clockIdx === 2 ? "09:30" : CONFIG.s2Clocks[clockIdx];
+        el.s2ClockPill.classList.toggle("critical", clockIdx === 2);
+
+        // Badge rojo sube progresivamente a "14 sin leer"
+        const unread = Math.round(lerp(3, 14, easeOutCubic(norm(lt, 0.2, 3.6))));
+        el.s2UnreadBadge.textContent = `${unread} sin leer`;
+
+        // Brillo rojo en el marco del iPhone cuando llega a Mañana 09:30
+        el.s2IphoneFrame.style.boxShadow =
+          clockIdx === 2
+            ? "0 34px 80px -18px rgba(0,0,0,0.88), 0 0 76px -16px rgba(244, 63, 94, 0.62)"
+            : "0 34px 80px -18px rgba(0,0,0,0.85), 0 0 70px -22px rgba(139, 92, 246, 0.45)";
+
+        setMsgAnim(el.s2Msg2, norm(lt, 0.8, 1.35));
+        setMsgAnim(el.s2Msg3, norm(lt, 2.0, 2.55));
+
+        // Alerta roja pill: "Sin respuesta · Paciente agendó en otra clínica"
+        const alertP = easeOutBackSoft(norm(lt, 3.6, 4.35));
+        el.s2AlertPill.style.opacity = clamp(norm(lt, 3.6, 4.15)).toFixed(3);
+        el.s2AlertPill.style.transform = `translate3d(-50%, ${(1 - alertP) * 26}px, 0) scale(${lerp(0.9, 1, clamp(alertP, 0, 1.04)).toFixed(3)})`;
+      }
+
+      // ------------------------------------------------------------------
+      // ESCENA 3 (11.5s – 23.0s) — La solución en vivo (Nodepath)
+      // ------------------------------------------------------------------
+      const s3Op = sceneEnvelope(t, 11.35, 23.2, 0.4, 0.45);
+      el.s3.style.opacity = s3Op.toFixed(3);
+      el.s3.classList.toggle("is-active", s3Op > 0.02);
+      if (s3Op > 0) {
+        const lt = t - 11.5; // 0 -> 11.5s
+
+        // Fase A (0.0s – 2.2s): Anillo circular neón morado/cian + isotipo Nodepath
+        const ringIn = easeOutExpo(norm(lt, 0, 0.75));
+        const ringOut = 1 - easeInOutCubic(norm(lt, 1.75, 2.4));
+        el.s3RingStage.style.opacity = (ringIn * ringOut).toFixed(3);
+        const ringScale = lerp(0.72, 1, ringIn) * lerp(1, 1.28, 1 - ringOut);
+        el.s3RingStage.style.transform = `scale(${ringScale.toFixed(4)})`;
+        el.s3RingSpinner.style.transform = `rotate(${(lt * 95).toFixed(1)}deg)`;
+
+        // Fase B (2.1s – 11.5s): 2 Bloques conectados por línea SVG animada
+        const boardIn = easeOutExpo(norm(lt, 2.1, 2.85));
+        const boardZoom = lerp(0.985, 1.015, norm(lt, 2.2, 11.5));
+        el.s3Board.style.opacity = boardIn.toFixed(3);
+        el.s3Board.style.transform = `scale(${(lerp(0.95, 1, boardIn) * boardZoom).toFixed(4)})`;
+
+        // Secuencia de mensajes en el chat WhatsApp:
+        // Tutor 1 (2.3s), escribiendo (3.1s – 3.9s), IA 1 (3.95s), Tutor 2 (5.0s), IA 2 (5.9s), Tutor 3 (7.0s)
+        setMsgAnim(el.s3m1, norm(lt, 2.35, 2.85));
+
+        const isTyping = lt >= 3.15 && lt < 3.95;
+        el.s3Typing.style.display = isTyping ? "inline-flex" : "none";
+        if (isTyping) {
+          const dots = el.s3Typing.querySelectorAll(".typing-dots span");
+          dots.forEach((d, idx) => {
+            d.style.opacity = (0.35 + 0.65 * Math.abs(Math.sin(lt * 9 + idx * 1.1))).toFixed(2);
+          });
+        }
+
+        setMsgAnim(el.s3m2, norm(lt, 3.95, 4.45));
+        setMsgAnim(el.s3m3, norm(lt, 5.05, 5.55));
+        setMsgAnim(el.s3m4, norm(lt, 5.95, 6.45));
+        setMsgAnim(el.s3m5, norm(lt, 7.05, 7.55));
+
+        // Conectores SVG + pulso de luz viajando hacia Bloque B (7.4s -> 8.3s)
+        const pulseCalP = easeInOutCubic(norm(lt, 7.35, 8.25));
+        const pulseRecP = easeInOutCubic(norm(lt, 8.25, 9.15));
+
+        el.connPathH1.setAttribute("stroke-dashoffset", (160 * (1 - pulseCalP)).toFixed(1));
+        el.connPathH2.setAttribute("stroke-dashoffset", (160 * (1 - pulseRecP)).toFixed(1));
+        el.connPathV.setAttribute("stroke-dashoffset", (50 * (1 - pulseCalP)).toFixed(1));
+
+        // Posición exacta del punto de luz sobre las curvas SVG
+        const updateDotOnPath = (pathEl, dotEl, prog) => {
+          if (prog <= 0.02 || prog >= 0.99) {
+            dotEl.setAttribute("opacity", "0");
+            return;
+          }
+          const len = pathEl.getTotalLength();
+          const pt = pathEl.getPointAtLength(len * prog);
+          dotEl.setAttribute("cx", pt.x.toFixed(1));
+          dotEl.setAttribute("cy", pt.y.toFixed(1));
+          dotEl.setAttribute("opacity", "1");
+        };
+        updateDotOnPath(el.connPathH1, el.pulseH1, pulseCalP);
+        updateDotOnPath(el.connPathH2, el.pulseH2, pulseRecP);
+
+        if (pulseCalP > 0.02 && pulseCalP < 0.99) {
+          el.pulseV.setAttribute("cy", (44 * pulseCalP).toFixed(1));
+          el.pulseV.setAttribute("opacity", "1");
+        } else {
+          el.pulseV.setAttribute("opacity", "0");
+        }
+
+        // Tarjeta Calendario se ilumina y entra bloque verde con efecto spring (8.15s)
+        const calP = norm(lt, 8.15, 8.95);
+        const calSpring = easeOutBackSoft(calP);
+        el.s3CalCard.classList.toggle("lit-cal", calP > 0.2);
+        el.s3CalStatus.style.opacity = clamp(calP * 1.4).toFixed(2);
+        el.s3CalBlock.style.opacity = easeOutExpo(calP).toFixed(3);
+        el.s3CalBlock.style.transform = `scale(${lerp(0.86, 1, calSpring).toFixed(3)})`;
+
+        // Tarjeta Recepción se ilumina y entra badge (9.05s)
+        const recP = norm(lt, 9.05, 9.85);
+        const recSpring = easeOutBackSoft(recP);
+        el.s3RecCard.classList.toggle("lit-rec", recP > 0.2);
+        el.s3RecPill.style.opacity = easeOutExpo(recP).toFixed(3);
+        el.s3RecPill.style.transform = `scale(${lerp(0.88, 1, recSpring).toFixed(3)})`;
+      }
+
+      // ------------------------------------------------------------------
+      // ESCENA 4 (23.0s – 29.0s) — Impacto en 3 tarjetas (estilo Spoki)
+      // ------------------------------------------------------------------
+      const s4Op = sceneEnvelope(t, 22.85, 29.2, 0.45, 0.45);
+      el.s4.style.opacity = s4Op.toFixed(3);
+      el.s4.classList.toggle("is-active", s4Op > 0.02);
+      if (s4Op > 0) {
+        const lt = t - 23.0; // 0 -> 6.0s
+        el.s4Camera.style.transform = `scale(${lerp(0.975, 1.025, norm(lt, 0, 6.0)).toFixed(4)})`;
+
+        setCardAnim(el.s4Card1, norm(lt, 0.25, 1.05), 34, 0.92);
+        setCardAnim(el.s4Card2, norm(lt, 0.70, 1.50), 34, 0.92);
+        setCardAnim(el.s4Card3, norm(lt, 1.15, 1.95), 34, 0.92);
+
+        // Contadores animados desde 0
+        const c1 = Math.round(24 * easeOutExpo(norm(lt, 0.45, 2.0)));
+        const c2 = Math.round(5 * easeOutExpo(norm(lt, 0.90, 2.3)));
+        const c3 = Math.round(15 * easeOutExpo(norm(lt, 1.35, 2.8)));
+
+        el.s4Num1.textContent = `${c1}/7`;
+        el.s4Num2.textContent = `< ${Math.max(1, c2)} seg`;
+        el.s4Num3.textContent = `${c3} min`;
+      }
+
+      // ------------------------------------------------------------------
+      // ESCENA 5 (29.0s – 34.0s) — Cierre y CTA + Logo Nodepath
+      // ------------------------------------------------------------------
+      const s5Op = sceneEnvelope(t, 28.85, 34.0, 0.45, 0.01);
+      el.s5.style.opacity = s5Op.toFixed(3);
+      el.s5.classList.toggle("is-active", s5Op > 0.02);
+      if (s5Op > 0) {
+        const lt = t - 29.0; // 0 -> 5.0s
+
+        // Fase A (0.0s – 3.15s): Globo luminoso typewriter + botón Prueba 15 días GRATIS
+        const ctaIn = easeOutExpo(norm(lt, 0.0, 0.55));
+        const ctaOut = 1 - easeInOutCubic(norm(lt, 2.85, 3.3));
+        el.s5CtaPhase.style.opacity = (ctaIn * ctaOut).toFixed(3);
+        el.s5CtaPhase.style.transform = `scale(${(lerp(0.94, 1, ctaIn) * lerp(1, 0.95, 1 - ctaOut)).toFixed(4)})`;
+        el.s5CtaPhase.style.pointerEvents = ctaOut > 0.5 ? "auto" : "none";
+
+        const fullHeadline = CONFIG.s5Headline;
+        const chars = Math.floor(fullHeadline.length * clamp(norm(lt, 0.12, 1.75)));
+        el.s5Typed.textContent = fullHeadline.slice(0, chars);
+        el.s5Cursor.style.opacity = lt < 2.25 && Math.floor(lt * 5) % 2 === 0 ? "1" : "0";
+
+        setCardAnim(el.s5Action, norm(lt, 1.55, 2.25), 22, 0.92);
+
+        // Fase B (3.1s – 5.0s): Cierre elegante con logo SVG nodepath + nodepath.cl
+        const outroIn = easeOutExpo(norm(lt, 3.15, 3.85));
+        const outroScale = lerp(0.94, 1.03, norm(lt, 3.15, 5.0));
+        el.s5OutroPhase.style.opacity = outroIn.toFixed(3);
+        el.s5OutroPhase.style.transform = `scale(${outroScale.toFixed(4)})`;
+        el.s5OutroPhase.style.pointerEvents = "none";
+      }
+
+      // ------------------------------------------------------------------
+      // SUBTÍTULOS DINÁMICOS POR ESCENA (OCULTOS EN ESCENA 5)
+      // ------------------------------------------------------------------
+      let subText = "";
+      let subOp = 0;
+      if (t < 5.0) {
+        subText = CONFIG.s1Subtitle;
+        subOp = sceneEnvelope(t, 0.25, 4.85, 0.35, 0.35);
+      } else if (t < 11.5) {
+        subText = CONFIG.s2Subtitle;
+        subOp = sceneEnvelope(t, 5.25, 11.35, 0.35, 0.35);
+      } else if (t < 23.0) {
+        subText = CONFIG.s3Subtitle;
+        subOp = sceneEnvelope(t, 11.85, 22.8, 0.4, 0.35);
+      } else if (t < 29.0) {
+        subText = CONFIG.s4Subtitle;
+        subOp = sceneEnvelope(t, 23.25, 28.8, 0.35, 0.35);
+      }
+      el.subtitleText.textContent = subText;
+      el.subtitleWrap.style.opacity = subOp.toFixed(3);
+      el.subtitleWrap.style.transform = `translate3d(0, ${(1 - subOp) * 14}px, 0)`;
+    }
+
+    /**
+     * ========================================================================
+     * 7. MOTOR DE TIMELINE CON requestAnimationFrame (PLAY/PAUSE/REINICIAR)
+     * ========================================================================
+     */
+    let isPlaying = true;
+    let currentTime = 0;
+    let lastTimestamp = null;
+    let rafId = null;
+    const firedCues = new Set();
+
+    const btnPlayPause = document.getElementById("btnPlayPause");
+    const btnRestart = document.getElementById("btnRestart");
+    const btnSfx = document.getElementById("btnSfx");
+    const progressTrack = document.getElementById("progressTrack");
+
+    function triggerAudioCues(prevT, nextT) {
+      for (const cue of SFX_CUES) {
+        if (!firedCues.has(cue.id) && cue.t >= prevT && cue.t <= nextT) {
+          firedCues.add(cue.id);
+          cue.fn();
+        }
+      }
+    }
+
+    function tick(now) {
+      if (lastTimestamp === null) lastTimestamp = now;
+      const dt = Math.min(0.05, (now - lastTimestamp) / 1000);
+      lastTimestamp = now;
+
+      if (isPlaying) {
+        const prevT = currentTime;
+        currentTime += dt;
+
+        if (currentTime >= CONFIG.durationSec) {
+          currentTime = 0;
+          firedCues.clear();
+        } else {
+          triggerAudioCues(prevT, currentTime);
+        }
+        renderAt(currentTime);
+      }
+
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function setPlaying(nextState) {
+      isPlaying = nextState;
+      lastTimestamp = null;
+      btnPlayPause.textContent = isPlaying ? "⏸ Pausar" : "▶ Reproducir";
+      btnPlayPause.classList.toggle("active", isPlaying);
+    }
+
+    function restartTimeline() {
+      currentTime = 0;
+      lastTimestamp = null;
+      firedCues.clear();
+      renderAt(0);
+      if (!isPlaying) setPlaying(true);
+    }
+
+    function seekTo(targetSec) {
+      currentTime = clamp(targetSec, 0, CONFIG.durationSec - 0.01);
+      lastTimestamp = null;
+      firedCues.clear();
+      for (const cue of SFX_CUES) {
+        if (cue.t < currentTime) firedCues.add(cue.id);
+      }
+      renderAt(currentTime);
+    }
+
+    // Eventos de controles
+    btnPlayPause.addEventListener("click", () => setPlaying(!isPlaying));
+    btnRestart.addEventListener("click", restartTimeline);
+
+    btnRatio169.addEventListener("click", () => {
+      currentRatio = "16:9";
+      applyStageLayout();
+    });
+    btnRatio916.addEventListener("click", () => {
+      currentRatio = "9:16";
+      applyStageLayout();
+    });
+
+    btnSfx.addEventListener("click", () => {
+      const on = SoundFX.toggle();
+      btnSfx.textContent = on ? "🔊 Audio SFX" : "🔇 Audio SFX";
+      btnSfx.classList.toggle("sfx-on", on);
+    });
+
+    progressTrack.addEventListener("click", (e) => {
+      const rect = progressTrack.getBoundingClientRect();
+      const ratio = clamp((e.clientX - rect.left) / rect.width, 0, 1);
+      seekTo(ratio * CONFIG.durationSec);
+    });
+
+    // Atajo de teclado: Barra espaciadora para Play/Pause y R para reiniciar
+    window.addEventListener("keydown", (e) => {
+      if (isEmbed) return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        setPlaying(!isPlaying);
+      } else if (e.key === "r" || e.key === "R") {
+        restartTimeline();
+      }
+    });
+
+    // Soporte opcional de parámetro ?t=18 para previsualizar cualquier segundo directo
+    const paramT = parseFloat(params.get("t"));
+    if (!Number.isNaN(paramT) && paramT >= 0 && paramT <= CONFIG.durationSec) {
+      seekTo(paramT);
+      if (params.get("pause") === "1") setPlaying(false);
+    } else {
+      renderAt(0);
+    }
+
+    rafId = requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
