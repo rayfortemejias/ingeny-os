@@ -4,73 +4,93 @@ import nodemailer from 'nodemailer'
 const TEST_ALLOWED_EMAIL = 'rayccs@gmail.com'
 const WHATSAPP_NUMBER = '56954679270'
 
-function buildVetPromoHtml({ clinicaName = '' }) {
+function buildVetPromoEmail({ clinicaName = '' } = {}) {
   const safeClinica = String(clinicaName || '').trim().slice(0, 60)
   const landingUrl = safeClinica
     ? `https://os.getnodepath.com/vet?clinica=${encodeURIComponent(safeClinica)}`
     : 'https://os.getnodepath.com/vet'
 
   const waText = safeClinica
-    ? `Hola Raymond, vi el correo de Nodepath para ${safeClinica} y quiero reservar uno de los 2 cupos del piloto gratis de 15 días`
-    : 'Hola Raymond, vi el correo de Nodepath para veterinarias y quiero reservar uno de los 2 cupos del piloto gratis de 15 días'
+    ? `Hola Raymond, vi el correo de Nodepath para ${safeClinica} y quiero reservar uno de los 2 cupos del piloto de 15 días`
+    : 'Hola Raymond, vi el correo de Nodepath para veterinarias y quiero reservar uno de los 2 cupos del piloto de 15 días'
   const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`
 
   const greeting = safeClinica ? `Hola equipo de ${safeClinica},` : 'Hola,'
+  const subject = safeClinica
+    ? `Agenda por WhatsApp 24/7 — ${safeClinica}`
+    : 'Agenda por WhatsApp 24/7 — tu clínica veterinaria'
 
-  return {
-    landingUrl,
-    whatsappUrl,
-    subject: safeClinica
-      ? `🐾 ${safeClinica}: atiende tu WhatsApp veterinario 24/7 y agenda horas en automático`
-      : '🐾 Atiende tu WhatsApp veterinario 24/7 y agenda horas en automático (Piloto gratis 15 días)',
-    text: [
-      greeting,
-      '',
-      'Atiende tu WhatsApp veterinario 24/7 y agenda horas en automático.',
-      '',
-      'Con Nodepath, tu mismo WhatsApp responde precios de consultas, vacunas y peluquería en segundos (texto y audios) y agenda directo en tu Google Calendar verificado por Google.',
-      '',
-      '- Respuesta en menos de 5 segundos, 24/7 (noches y fines de semana)',
-      '- Recordatorios 1 h antes y rescate automático de citas perdidas (No-Show)',
-      '- Escudo de urgencias: jamás diagnostica y alerta de inmediato a tu equipo',
-      '- Piloto 15 días gratis ($0), sin tarjeta y te lo dejamos configurado en 15 min',
-      '',
-      `Ver demo de 34 seg y activar piloto gratis: ${landingUrl}`,
-      `O escribir directo por WhatsApp: ${whatsappUrl}`
-    ].join('\n'),
-    html: `<!DOCTYPE html>
+  const text = [
+    greeting,
+    '',
+    'Soy Raymond Forte, de Nodepath (Ingeny Labs).',
+    '',
+    'Entre consultas, recepción llena o fuera de horario, cada minuto sin responder en WhatsApp hace que el cliente termine agendando en otra clínica.',
+    '',
+    'Con Nodepath, tu mismo número de WhatsApp atiende 24/7 y agenda horas directo en tu Google Calendar:',
+    '- Responde precios de consultas, vacunas y baños en menos de 5 segundos (texto y audios).',
+    '- Agenda en Google Calendar (verificado por Google), envía recordatorios 1 h antes y rescata inasistencias.',
+    '- Escudo de urgencias: jamás diagnostica y alerta de inmediato a tu equipo. Mantienes el control total.',
+    '',
+    'Estamos abriendo 2 cupos de piloto de 15 días sin costo ($0, sin tarjeta), con configuración llave en mano en 15 minutos.',
+    '',
+    `Ver demo de 34 segundos: ${landingUrl}`,
+    `O escríbeme directo por WhatsApp: ${whatsappUrl}`,
+    '',
+    'Quedo atento si quieres que lo revisemos en 5 minutos o activemos una prueba en tu clínica.',
+    '',
+    'Un abrazo,',
+    'Raymond Forte',
+    'Dirección Comercial · Nodepath / Ingeny Labs',
+    'raymond.forte@ingenylabs.com · https://os.getnodepath.com/vet'
+  ].join('\n')
+
+  const html = `<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nodepath para Clínicas Veterinarias</title>
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <title>${subject}</title>
+  <style>
+    @media only screen and (max-width: 600px) {
+      .email-shell { padding: 16px 10px !important; }
+      .email-pad { padding-left: 20px !important; padding-right: 20px !important; }
+      .hero-title { font-size: 22px !important; line-height: 1.25 !important; }
+      .cta-btn { display: block !important; width: 100% !important; box-sizing: border-box !important; text-align: center !important; padding: 14px 18px !important; }
+      .brand-meta { display: block !important; text-align: left !important; padding-top: 6px !important; }
+    }
+  </style>
 </head>
-<body style="margin:0; padding:0; background-color:#07070E; font-family:'Helvetica Neue', Helvetica, Arial, sans-serif; color:#F8FAFC;">
+<body style="margin:0; padding:0; background-color:#F4F6FA; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color:#1E293B; -webkit-text-size-adjust:100%; -ms-text-size-adjust:100%;">
   <div style="display:none; max-height:0; overflow:hidden; opacity:0; color:transparent;">
-    Responde precios, vacunas y audios de WhatsApp en segundos y agenda directo en Google Calendar. Piloto gratis de 15 días sin tarjeta.
+    Responde precios, vacunas y audios en segundos por WhatsApp y agenda horas en Google Calendar sin cambiar tu número.
   </div>
 
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#07070E; padding:32px 14px;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="email-shell" style="background-color:#F4F6FA; padding:28px 14px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px; width:100%; background-color:#10111A; border:1px solid #23253A; border-radius:20px; overflow:hidden;">
+        <table role="presentation" width="580" cellspacing="0" cellpadding="0" border="0" style="max-width:580px; width:100%; background-color:#FFFFFF; border:1px solid #E2E8F0; border-radius:16px; overflow:hidden; box-shadow:0 4px 20px rgba(15, 23, 42, 0.05);">
 
+          <!-- Acento superior limpio -->
           <tr>
-            <td style="height:4px; background:linear-gradient(90deg, #8B5CF6 0%, #EC4899 55%, #25D366 100%); font-size:0; line-height:0;">&nbsp;</td>
+            <td style="height:4px; background:linear-gradient(90deg, #7C3AED 0%, #EC4899 55%, #16A34A 100%); font-size:0; line-height:0;">&nbsp;</td>
           </tr>
 
+          <!-- Cabecera clara con relación Nodepath / Ingeny Labs -->
           <tr>
-            <td style="padding:28px 32px 12px 32px;">
+            <td class="email-pad" style="padding:24px 32px 16px 32px; border-bottom:1px solid #F1F5F9;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
                   <td align="left" style="vertical-align:middle;">
-                    <a href="${landingUrl}" target="_blank" style="text-decoration:none; color:#FFFFFF; font-size:22px; font-weight:800; letter-spacing:-0.6px;">
-                      <span style="color:#A78BFA;">&#9670;</span> nodepath
+                    <a href="${landingUrl}" target="_blank" style="text-decoration:none; color:#0F172A; font-size:21px; font-weight:800; letter-spacing:-0.5px;">
+                      <span style="color:#7C3AED;">&#9670;</span> nodepath
                     </a>
+                    <span style="font-size:12px; color:#64748B; font-weight:500; padding-left:6px;">por Ingeny Labs</span>
                   </td>
-                  <td align="right" style="vertical-align:middle;">
-                    <span style="display:inline-block; background-color:#1E1635; border:1px solid #6D28D9; color:#E9D5FF; font-size:11px; font-weight:700; padding:5px 12px; border-radius:999px; letter-spacing:0.4px;">
-                      &#9679; PILOTO GRATIS &middot; 2 CUPOS
+                  <td align="right" class="brand-meta" style="vertical-align:middle;">
+                    <span style="display:inline-block; background-color:#F5F3FF; border:1px solid #DDD6FE; color:#6D28D9; font-size:11px; font-weight:700; padding:4px 10px; border-radius:999px;">
+                      Clínicas Veterinarias
                     </span>
                   </td>
                 </tr>
@@ -78,102 +98,72 @@ function buildVetPromoHtml({ clinicaName = '' }) {
             </td>
           </tr>
 
+          <!-- Cuerpo principal conciso -->
           <tr>
-            <td style="padding:18px 32px 8px 32px;">
-              <p style="margin:0 0 10px 0; font-size:14px; color:#A78BFA; font-weight:700;">${greeting}</p>
-              <h1 style="margin:0 0 14px 0; font-size:28px; line-height:1.2; font-weight:800; color:#FFFFFF; letter-spacing:-0.5px;">
-                Atiende tu WhatsApp veterinario 24/7 y <span style="color:#F472B6;">agenda horas en automático</span>
+            <td class="email-pad" style="padding:24px 32px 8px 32px;">
+              <p style="margin:0 0 12px 0; font-size:15px; line-height:1.5; color:#334155;">${greeting}</p>
+              <h1 class="hero-title" style="margin:0 0 14px 0; font-size:25px; line-height:1.25; font-weight:800; color:#0F172A; letter-spacing:-0.4px;">
+                Atiende tu WhatsApp veterinario 24/7 y agenda horas en automático
               </h1>
-              <p style="margin:0; font-size:15px; line-height:1.65; color:#CBD5E1;">
-                Entre consultas, recepción llena, o fuera de horario, cada minuto sin responder hace que el cliente termine agendando en otra clínica.
+              <p style="margin:0 0 14px 0; font-size:15px; line-height:1.6; color:#475569;">
+                Entre consultas, recepción llena o fuera de horario, cada minuto sin responder hace que el cliente termine agendando en otra clínica.
               </p>
-              <p style="margin:12px 0 0 0; font-size:15px; line-height:1.65; color:#CBD5E1;">
-                Con <strong style="color:#FFFFFF;">Nodepath</strong>, tu mismo WhatsApp responde precios de consultas, vacunas y peluquería en segundos — incluso notas de voz — y agenda directo en tu Google Calendar.
-              </p>
-            </td>
-          </tr>
-
-          <tr>
-            <td align="center" style="padding:24px 32px 12px 32px;">
-              <a href="${landingUrl}" target="_blank" style="display:inline-block; background-color:#25D366; color:#041311; text-decoration:none; font-size:16px; font-weight:800; padding:16px 34px; border-radius:12px; letter-spacing:-0.2px;">
-                Ver demo de 34 seg y activar piloto gratis &rarr;
-              </a>
-              <p style="margin:10px 0 0 0; font-size:12px; color:#94A3B8;">
-                &#10003; 15 días gratis ($0) &nbsp;&middot;&nbsp; &#10003; Sin tarjeta &nbsp;&middot;&nbsp; &#10003; Te lo dejamos listo en 15 min
+              <p style="margin:0; font-size:15px; line-height:1.6; color:#475569;">
+                En <strong style="color:#0F172A;">Nodepath</strong> (la plataforma de IA de <strong style="color:#0F172A;">Ingeny Labs</strong>) conectamos tu mismo WhatsApp por QR para responder precios, entender audios y agendar directo en tu Google Calendar.
               </p>
             </td>
           </tr>
 
+          <!-- 3 puntos clave compactos -->
           <tr>
-            <td style="padding:12px 32px;">
-              <div style="height:1px; background-color:#1E2033;"></div>
-            </td>
-          </tr>
-
-          <tr>
-            <td style="padding:8px 32px 16px 32px;">
-              <p style="margin:0 0 16px 0; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:1.2px; color:#A78BFA;">
-                Lo que hace por tu clínica desde el día 1
-              </p>
-
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:12px; background-color:#151726; border:1px solid #23263B; border-radius:12px;">
+            <td class="email-pad" style="padding:18px 32px 10px 32px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F8FAFC; border:1px solid #E2E8F0; border-radius:12px;">
                 <tr>
-                  <td style="padding:14px 16px;">
-                    <div style="font-size:14px; font-weight:700; color:#FFFFFF; margin-bottom:4px;">&#9889; Responde texto y audios en menos de 5 segundos</div>
-                    <div style="font-size:13px; line-height:1.5; color:#CBD5E1;">Entrega valores de consultas, vacunas y baños, pidiendo especie (perro/gato) y peso antes de agendar.</div>
-                  </td>
-                </tr>
-              </table>
-
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:12px; background-color:#151726; border:1px solid #23263B; border-radius:12px;">
-                <tr>
-                  <td style="padding:14px 16px;">
-                    <div style="font-size:14px; font-weight:700; color:#FFFFFF; margin-bottom:4px;">&#128197; Agenda real en Google Calendar (Verificado por Google)</div>
-                    <div style="font-size:13px; line-height:1.5; color:#CBD5E1;">Envía recordatorios 1 hora antes y, si un paciente falta (No-Show), le escribe automáticamente para reagendar.</div>
-                  </td>
-                </tr>
-              </table>
-
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:12px; background-color:#151726; border:1px solid #23263B; border-radius:12px;">
-                <tr>
-                  <td style="padding:14px 16px;">
-                    <div style="font-size:14px; font-weight:700; color:#FFFFFF; margin-bottom:4px;">&#128737;&#65039; Escudo anti-errores y derivación de urgencias</div>
-                    <div style="font-size:13px; line-height:1.5; color:#CBD5E1;">Jamás da diagnósticos médicos ni inventa precios; si detecta una urgencia, alerta de inmediato a tu equipo.</div>
-                  </td>
-                </tr>
-              </table>
-
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#151726; border:1px solid #23263B; border-radius:12px;">
-                <tr>
-                  <td style="padding:14px 16px;">
-                    <div style="font-size:14px; font-weight:700; color:#FFFFFF; margin-bottom:4px;">&#128241; Tu mismo número de WhatsApp conectado por QR</div>
-                    <div style="font-size:13px; line-height:1.5; color:#CBD5E1;">Mantienes el control total en tu celular y puedes intervenir manualmente cuando quieras.</div>
+                  <td style="padding:16px 18px;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                      <tr>
+                        <td style="padding-bottom:10px; font-size:14px; line-height:1.5; color:#334155;">
+                          <strong style="color:#16A34A;">&#10003;</strong>&nbsp;
+                          <strong style="color:#0F172A;">Responde texto y audios en &lt; 5 seg:</strong> valores de consultas, vacunas y baños, pidiendo especie y peso antes de agendar.
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding-bottom:10px; font-size:14px; line-height:1.5; color:#334155;">
+                          <strong style="color:#16A34A;">&#10003;</strong>&nbsp;
+                          <strong style="color:#0F172A;">Agenda real en Google Calendar (Verificado):</strong> recordatorios 1 h antes y rescate automático si un paciente falta.
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="font-size:14px; line-height:1.5; color:#334155;">
+                          <strong style="color:#16A34A;">&#10003;</strong>&nbsp;
+                          <strong style="color:#0F172A;">Control total y escudo de urgencias:</strong> jamás diagnostica, alerta a tu equipo al instante y puedes intervenir cuando quieras.
+                        </td>
+                      </tr>
+                    </table>
                   </td>
                 </tr>
               </table>
             </td>
           </tr>
 
+          <!-- Caja de piloto + CTA clara -->
           <tr>
-            <td style="padding:12px 32px 28px 32px;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#18132B; border:1px solid #7C3AED; border-radius:16px;">
+            <td class="email-pad" style="padding:14px 32px 22px 32px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F5F3FF; border:1px solid #DDD6FE; border-radius:14px;">
                 <tr>
-                  <td align="center" style="padding:24px 20px;">
-                    <div style="font-size:12px; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:#C4B5FD; margin-bottom:6px;">
-                      Piloto gratuito para clínicas veterinarias
+                  <td align="center" style="padding:20px 20px;">
+                    <div style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; color:#6D28D9; margin-bottom:6px;">
+                      Piloto de 15 días sin costo · Solo 2 cupos esta semana
                     </div>
-                    <div style="font-size:34px; font-weight:800; color:#FFFFFF; line-height:1.1; margin-bottom:8px;">
-                      $0 <span style="font-size:15px; font-weight:600; color:#A78BFA;">/ 15 días gratis</span>
-                    </div>
-                    <p style="margin:0 0 18px 0; font-size:13px; line-height:1.55; color:#CBD5E1;">
-                      Nos pasas tus horarios y servicios en 5 minutos por WhatsApp y nosotros dejamos tu asistente configurado y probado sin costo.
+                    <p style="margin:0 0 16px 0; font-size:14px; line-height:1.5; color:#334155;">
+                      Sin tarjeta y sin cambiar tu número. Nos pasas tus horarios y valores en 5 minutos y lo dejamos configurado por ti.
                     </p>
-                    <a href="${landingUrl}" target="_blank" style="display:inline-block; background-color:#8B5CF6; color:#FFFFFF; text-decoration:none; font-size:15px; font-weight:800; padding:14px 28px; border-radius:10px;">
-                      Ver demo y activar piloto gratis &rarr;
+                    <a href="${landingUrl}" target="_blank" class="cta-btn" style="display:inline-block; background-color:#7C3AED; color:#FFFFFF; text-decoration:none; font-size:15px; font-weight:700; padding:13px 28px; border-radius:10px;">
+                      Ver demo de 34 segundos &rarr;
                     </a>
-                    <div style="margin-top:14px;">
-                      <a href="${whatsappUrl}" target="_blank" style="color:#4ADE80; font-size:13px; font-weight:700; text-decoration:underline;">
-                        O escríbenos directo por WhatsApp para reservar tu cupo
+                    <div style="margin-top:12px;">
+                      <a href="${whatsappUrl}" target="_blank" style="color:#15803D; font-size:13px; font-weight:700; text-decoration:underline;">
+                        O escríbeme directo por WhatsApp para reservar un cupo
                       </a>
                     </div>
                   </td>
@@ -182,16 +172,29 @@ function buildVetPromoHtml({ clinicaName = '' }) {
             </td>
           </tr>
 
+          <!-- Cierre humano + Firma -->
           <tr>
-            <td align="center" style="padding:18px 32px 26px 32px; background-color:#0B0C14; border-top:1px solid #1E2033;">
-              <p style="margin:0 0 6px 0; font-size:12px; color:#94A3B8;">
-                <strong style="color:#E2E8F0;">Nodepath</strong> &middot; Asistentes IA para Clínicas Veterinarias
+            <td class="email-pad" style="padding:4px 32px 26px 32px;">
+              <p style="margin:0 0 16px 0; font-size:14px; line-height:1.6; color:#475569;">
+                Quedo atento si quieres que lo revisemos en 5 minutos o activemos una prueba en tu clínica.
               </p>
-              <p style="margin:0; font-size:11px; color:#64748B;">
-                <a href="${landingUrl}" style="color:#A78BFA; text-decoration:none;">os.getnodepath.com/vet</a>
-                &nbsp;&middot;&nbsp;
-                <a href="https://nodepath.cl" style="color:#94A3B8; text-decoration:none;">nodepath.cl</a>
-              </p>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top:1px solid #E2E8F0; padding-top:14px;">
+                <tr>
+                  <td style="padding-top:14px;">
+                    <div style="font-size:15px; font-weight:800; color:#0F172A; line-height:1.3;">Raymond Forte</div>
+                    <div style="font-size:13px; font-weight:600; color:#6D28D9; line-height:1.4; margin-top:2px;">
+                      Dirección Comercial &middot; Nodepath / Ingeny Labs
+                    </div>
+                    <div style="font-size:12px; color:#64748B; line-height:1.5; margin-top:4px;">
+                      <a href="mailto:raymond.forte@ingenylabs.com" style="color:#475569; text-decoration:none;">raymond.forte@ingenylabs.com</a>
+                      &nbsp;&middot;&nbsp;
+                      <a href="${landingUrl}" target="_blank" style="color:#7C3AED; text-decoration:none;">os.getnodepath.com/vet</a>
+                      &nbsp;&middot;&nbsp;
+                      <a href="https://nodepath.cl" target="_blank" style="color:#64748B; text-decoration:none;">nodepath.cl</a>
+                    </div>
+                  </td>
+                </tr>
+              </table>
             </td>
           </tr>
 
@@ -201,6 +204,13 @@ function buildVetPromoHtml({ clinicaName = '' }) {
   </table>
 </body>
 </html>`
+
+  return {
+    landingUrl,
+    whatsappUrl,
+    subject,
+    text,
+    html
   }
 }
 
@@ -240,10 +250,10 @@ export async function POST(request) {
       auth: { user, pass }
     })
 
-    const { subject, text, html, landingUrl } = buildVetPromoHtml({ clinicaName })
+    const { subject, text, html, landingUrl } = buildVetPromoEmail({ clinicaName })
 
     const info = await transporter.sendMail({
-      from: `"Nodepath Veterinarias" <${from}>`,
+      from: `"Raymond Forte · Nodepath (Ingeny Labs)" <${from}>`,
       to,
       subject,
       text,
@@ -253,6 +263,7 @@ export async function POST(request) {
     return NextResponse.json({
       success: true,
       to,
+      subject,
       landingUrl,
       messageId: info.messageId
     })

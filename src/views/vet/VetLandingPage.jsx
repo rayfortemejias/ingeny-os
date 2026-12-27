@@ -673,38 +673,6 @@ export default function VetLandingPage() {
               </div>
             ))}
           </div>
-
-          {/* Fila compacta de diferenciadores técnicos y de confianza ya construidos */}
-          <div className='grid grid-cols-1 md:grid-cols-3 gap-5 mt-6'>
-            {EXTRA_DIFFERENTIATORS.map((item, idx) => (
-              <div
-                key={idx}
-                className='rounded-2xl p-6 flex items-start gap-4'
-                style={{
-                  backgroundColor: 'rgba(16, 17, 26, 0.86)',
-                  border: '1px solid rgba(255, 255, 255, 0.08)'
-                }}
-              >
-                <div
-                  className='w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5'
-                  style={{
-                    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                    border: `1px solid ${item.accent}44`
-                  }}
-                >
-                  {item.icon}
-                </div>
-                <div>
-                  <h3 className='text-base font-bold text-white leading-snug mb-1.5'>
-                    {item.title}
-                  </h3>
-                  <p className='text-xs sm:text-sm leading-relaxed' style={{ color: '#CBD5E1' }}>
-                    {item.description}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
         </section>
 
         {/* ================================================================

@@ -50,13 +50,13 @@ export default function WelcomeMessage() {
       open={open}
       autoHideDuration={6000}
       onClose={handleClose}
-      anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+      anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
     >
       <Alert
         onClose={handleClose}
         severity="success"
         variant="filled"
-        sx={{ width: '100%', mt: 6, fontWeight: 'bold' }}
+        sx={{ width: '100%', fontWeight: 'bold', boxShadow: '0 10px 30px rgba(0,0,0,0.35)' }}
       >
         ¡Bienvenido al Dashboard, {userName}! El Ecosistema Cognitivo está a tu disposición.
       </Alert>

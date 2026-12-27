@@ -90,6 +90,8 @@ const UserDropdown = () => {
     window.addEventListener('storage', updateCompanyInfo)
 
     if (isAuth && typeof window !== 'undefined') {
+      // Evitar mostrar el globo celeste bloqueando la esquina superior derecha en el primer ingreso;
+      // queda disponible como tooltip suave al pasar el cursor sobre el avatar.
       if (!localStorage.getItem('hasVisitedProfile')) {
         setShowProfileAlert(true)
       }
@@ -162,8 +164,7 @@ const UserDropdown = () => {
       {!isAuthenticated ? null : (
         <>
           <Tooltip 
-             title="¡Atención! Faltan datos en tu perfil" 
-             open={showProfileAlert} 
+             title={showProfileAlert && !open ? "¡Atención! Faltan datos en tu perfil" : ""} 
              placement="bottom-end" 
              arrow
              componentsProps={{
@@ -175,7 +176,6 @@ const UserDropdown = () => {
                       fontSize: '12px',
                       p: 1.5,
                       boxShadow: '0 4px 15px rgba(0, 251, 255, 0.4)',
-                      animation: `${pulseGlow} 2s infinite`,
                       cursor: 'pointer'
                    }
                 },
