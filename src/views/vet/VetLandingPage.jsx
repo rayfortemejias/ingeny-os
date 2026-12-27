@@ -277,7 +277,7 @@ export default function VetLandingPage() {
             <div className='flex flex-col items-start'>
               {/* Etiqueta superior de escasez real */}
               <div
-                className='inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold mb-5'
+                className='inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold mb-5 sm:whitespace-nowrap'
                 style={{
                   backgroundColor: 'rgba(139, 92, 246, 0.14)',
                   border: '1px solid rgba(139, 92, 246, 0.42)',
@@ -295,7 +295,7 @@ export default function VetLandingPage() {
                     flexShrink: 0
                   }}
                 />
-                <span>Piloto gratuito · Solo 2 cupos para clínicas veterinarias esta semana</span>
+                <span>Piloto gratuito · Solo 2 cupos esta semana</span>
               </div>
 
               {/* Titular principal */}
@@ -382,9 +382,9 @@ export default function VetLandingPage() {
                     allow='autoplay'
                   />
 
-                  {/* Controles flotantes discretos en la esquina inferior derecha */}
+                  {/* Controles flotantes discretos en la esquina superior derecha */}
                   <div
-                    className='absolute bottom-3 right-3 z-20 flex items-center gap-2'
+                    className='absolute top-3 right-3 z-20 flex items-center gap-2'
                     onClick={(e) => e.stopPropagation()}
                   >
                     <button
