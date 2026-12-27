@@ -1,7 +1,7 @@
 'use client'
 
 // React Imports
-import { useRef } from 'react'
+import { useRef, useState, useEffect } from 'react'
 
 // Next Imports
 import Link from 'next/link'
@@ -37,24 +37,30 @@ const StyledBoxForShadow = styled('div')(({ theme }) => ({
   }
 }))
 
+const SIDEBAR_ALLOWED_EMAIL = 'rayccs@gmail.com'
+
 const Navigation = () => {
   // Hooks
   const theme = useTheme()
   const { isBreakpointReached, toggleVerticalNav, isToggled, isCollapsed, toggleCollapse } = useVerticalNav()
   const { data: session } = useSession()
+  const shadowRef = useRef(null)
+  const [isAllowedSidebarUser, setIsAllowedSidebarUser] = useState(false)
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const emailCookie = document.cookie.split('; ').find(row => row.startsWith('user_email='))
+    const cookieEmail = emailCookie ? decodeURIComponent(emailCookie.split('=')[1]) : ''
+    const resolvedEmail = (session?.user?.email || cookieEmail || '').trim().toLowerCase()
+    setIsAllowedSidebarUser(resolvedEmail === SIDEBAR_ALLOWED_EMAIL)
+  }, [session?.user?.email])
 
   const isExecutive = (typeof window !== 'undefined' && localStorage.getItem('sdr_user_role') === 'EXECUTIVE') || session?.user?.role === 'EXECUTIVE'
 
-  // Menú lateral oculto temporalmente (cambiar a false para reactivarlo en el futuro)
-  const HIDE_SIDEBAR_TEMPORARILY = true
-
-  // Bloqueo total del menú lateral para ejecutivos comerciales (KAM) o cuando está oculto temporalmente
-  if (isExecutive || HIDE_SIDEBAR_TEMPORARILY) {
+  // Mostrar el menú lateral únicamente para el usuario autorizado (rayccs@gmail.com)
+  if (isExecutive || !isAllowedSidebarUser) {
     return null
   }
-
-  // Refs
-  const shadowRef = useRef(null)
 
   const scrollMenu = (container, isPerfectScrollbar) => {
     container = isBreakpointReached || !isPerfectScrollbar ? container.target : container

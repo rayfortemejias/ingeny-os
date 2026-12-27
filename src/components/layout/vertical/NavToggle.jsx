@@ -1,18 +1,32 @@
 'use client'
 
+// React Imports
+import { useState, useEffect } from 'react'
+
 // Hook Imports
 import useVerticalNav from '@menu/hooks/useVerticalNav'
 import { useSession } from 'next-auth/react'
+
+const SIDEBAR_ALLOWED_EMAIL = 'rayccs@gmail.com'
 
 const NavToggle = () => {
   // Hooks
   const { toggleVerticalNav, isBreakpointReached } = useVerticalNav()
   const { data: session } = useSession()
+  const [isAllowedSidebarUser, setIsAllowedSidebarUser] = useState(false)
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const emailCookie = document.cookie.split('; ').find(row => row.startsWith('user_email='))
+    const cookieEmail = emailCookie ? decodeURIComponent(emailCookie.split('=')[1]) : ''
+    const resolvedEmail = (session?.user?.email || cookieEmail || '').trim().toLowerCase()
+    setIsAllowedSidebarUser(resolvedEmail === SIDEBAR_ALLOWED_EMAIL)
+  }, [session?.user?.email])
 
   const isExecutive = (typeof window !== 'undefined' && localStorage.getItem('sdr_user_role') === 'EXECUTIVE') || session?.user?.role === 'EXECUTIVE'
-  // Menú lateral oculto temporalmente (cambiar a false junto con Navigation.jsx para reactivarlo)
-  const HIDE_SIDEBAR_TEMPORARILY = true
-  if (isExecutive || HIDE_SIDEBAR_TEMPORARILY) return null
+
+  // Mostrar el botón del menú lateral únicamente para el usuario autorizado (rayccs@gmail.com)
+  if (isExecutive || !isAllowedSidebarUser) return null
 
   const handleClick = () => {
     toggleVerticalNav()
