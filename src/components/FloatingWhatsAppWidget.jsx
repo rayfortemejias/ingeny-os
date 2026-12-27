@@ -4,9 +4,6 @@ import { useState } from 'react'
 
 export default function FloatingWhatsAppWidget() {
   const [isHovered, setIsHovered] = useState(false)
-  const [dismissed, setDismissed] = useState(false)
-
-  const isTooltipVisible = !dismissed || isHovered
 
   return (
     <div
@@ -21,53 +18,25 @@ export default function FloatingWhatsAppWidget() {
         pointerEvents: 'none'
       }}
     >
-      {isTooltipVisible && (
+      {/* Tooltip visible solo en hover (desktop) para nunca tapar botones ni contenido */}
+      {isHovered && (
         <div
+          className='hidden md:flex'
           style={{
-            pointerEvents: 'auto',
+            pointerEvents: 'none',
             backgroundColor: '#FFFFFF',
             color: '#0F172A',
-            padding: '8px 12px 8px 14px',
+            padding: '8px 14px',
             borderRadius: '18px',
             fontSize: '13px',
             fontWeight: 700,
             lineHeight: 1.3,
-            maxWidth: 'min(260px, calc(100vw - 104px))',
+            maxWidth: '255px',
             boxShadow: '0 8px 24px rgba(0, 0, 0, 0.32)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px'
+            alignItems: 'center'
           }}
         >
           <span>¿Necesitas ayuda, una llamada o soporte? Escríbenos 👋</span>
-          <button
-            type='button'
-            aria-label='Cerrar mensaje de soporte'
-            onClick={(e) => {
-              e.preventDefault()
-              e.stopPropagation()
-              setDismissed(true)
-              setIsHovered(false)
-            }}
-            style={{
-              background: 'rgba(15, 23, 42, 0.08)',
-              color: '#334155',
-              border: 'none',
-              borderRadius: '999px',
-              width: '22px',
-              height: '22px',
-              minWidth: '22px',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              fontSize: '14px',
-              fontWeight: 800,
-              lineHeight: 1
-            }}
-          >
-            ×
-          </button>
         </div>
       )}
 
@@ -91,7 +60,8 @@ export default function FloatingWhatsAppWidget() {
           textDecoration: 'none',
           transition: 'transform 0.25s ease'
         }}
-        aria-label='Contactar Soporte Nodepath por WhatsApp'
+        aria-label='¿Necesitas ayuda, una llamada o soporte? Escríbenos por WhatsApp'
+        title='¿Necesitas ayuda, una llamada o soporte? Escríbenos 👋'
       >
         <i className='ri-whatsapp-line' style={{ fontSize: '30px' }}></i>
       </a>

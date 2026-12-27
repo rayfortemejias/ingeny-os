@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { signIn } from 'next-auth/react'
 import { Turnstile } from '@marsidev/react-turnstile'
 
@@ -20,6 +20,27 @@ const LoginScreen = () => {
   const [turnstileToken, setTurnstileToken] = useState(null)
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+  const [isVetMode, setIsVetMode] = useState(false)
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const urlNicho = (new URLSearchParams(window.location.search).get('nicho') || '').toLowerCase().trim()
+    if (urlNicho === 'vet' || urlNicho === 'veterinaria') {
+      localStorage.setItem('nodepath_nicho', 'vet')
+      setIsVetMode(true)
+    } else if (urlNicho) {
+      localStorage.removeItem('nodepath_nicho')
+      setIsVetMode(false)
+    } else {
+      setIsVetMode(localStorage.getItem('nodepath_nicho') === 'vet')
+    }
+  }, [])
+
+  const vetWhatsAppUrl =
+    'https://wa.me/56954679270?text=' +
+    encodeURIComponent(
+      'Hola Raymond, quiero ayuda para configurar gratis mi asistente de WhatsApp para mi clínica veterinaria en 15 min'
+    )
 
   const handleLoginSubmit = async (e) => {
     e.preventDefault()
@@ -104,6 +125,53 @@ const LoginScreen = () => {
     }
   ]
 
+  const vetHighlights = [
+    {
+      title: 'Atención por WhatsApp 24/7 (texto y audios)',
+      desc: 'Responde consultas frecuentes, valores y disponibilidad en segundos.',
+      icon: (
+        <svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.2' strokeLinecap='round' strokeLinejoin='round'>
+          <path d='M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z' />
+        </svg>
+      )
+    },
+    {
+      title: 'Agenda real en Google Calendar (App verificada por Google)',
+      desc: 'Consulta horarios reales y agenda horas automáticamente sin alertas de seguridad.',
+      icon: (
+        <svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.2' strokeLinecap='round' strokeLinejoin='round'>
+          <rect x='3' y='4' width='18' height='18' rx='2' ry='2' />
+          <line x1='16' y1='2' x2='16' y2='6' />
+          <line x1='8' y1='2' x2='8' y2='6' />
+          <line x1='3' y1='10' x2='21' y2='10' />
+          <path d='m9 16 2 2 4-4' />
+        </svg>
+      )
+    },
+    {
+      title: 'Recordatorios 1 h antes y rescate automático de inasistencias',
+      desc: 'Avisa al cliente antes de su cita y le escribe para reagendar si falta.',
+      icon: (
+        <svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.2' strokeLinecap='round' strokeLinejoin='round'>
+          <path d='M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9' />
+          <path d='M10.3 21a1.94 1.94 0 0 0 3.4 0' />
+        </svg>
+      )
+    },
+    {
+      title: 'Escudo anti-errores y derivación inmediata de urgencias',
+      desc: 'Audita cada respuesta, nunca diagnostica y alerta a tu equipo ante urgencias.',
+      icon: (
+        <svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.2' strokeLinecap='round' strokeLinejoin='round'>
+          <path d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' />
+          <path d='m9 12 2 2 4-4' />
+        </svg>
+      )
+    }
+  ]
+
+  const activeHighlights = isVetMode ? vetHighlights : platformHighlights
+
   return (
     <Box
       sx={{
@@ -156,7 +224,9 @@ const LoginScreen = () => {
                 mb: 1.25
               }}
             >
-              Convierte WhatsApp en tu motor de ventas B2B con Inteligencia Artificial.
+              {isVetMode
+                ? 'Activa tu Asistente de WhatsApp para tu Clínica Veterinaria.'
+                : 'Convierte WhatsApp en tu motor de ventas B2B con Inteligencia Artificial.'}
             </Typography>
             <Typography
               variant='body1'
@@ -166,7 +236,9 @@ const LoginScreen = () => {
                 fontSize: { xs: '0.92rem', md: '0.98rem' }
               }}
             >
-              Automatiza la prospección, calificación de clientes y agendamiento comercial sin perder ningún lead por demoras en responder.
+              {isVetMode
+                ? 'Responde consultas, audios y precios al instante y agenda horas directo en Google Calendar sin cambiar tu número.'
+                : 'Automatiza la prospección, calificación de clientes y agendamiento comercial sin perder ningún lead por demoras en responder.'}
             </Typography>
           </Box>
 
@@ -180,11 +252,11 @@ const LoginScreen = () => {
                 fontSize: '0.98rem'
               }}
             >
-              ¿Qué incluye tu plataforma Nodepath?
+              {isVetMode ? '¿Qué incluye tu asistente veterinario?' : '¿Qué incluye tu plataforma Nodepath?'}
             </Typography>
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-              {platformHighlights.map((item, idx) => (
+              {activeHighlights.map((item, idx) => (
                 <Box key={idx} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
                   <Box
                     sx={{
@@ -217,7 +289,7 @@ const LoginScreen = () => {
             </Box>
           </Box>
 
-          {/* Botón CTA destacado estilo nodepath.cl + subtítulo debajo */}
+          {/* Botón CTA destacado estilo nodepath.cl (oculto en modo ?nicho=vet para evitar fugas) + subtítulo debajo */}
           <Box
             sx={{
               display: 'flex',
@@ -227,42 +299,44 @@ const LoginScreen = () => {
               pt: 0.5
             }}
           >
-            <Button
-              component='a'
-              href='https://nodepath.cl'
-              target='_blank'
-              rel='noopener noreferrer'
-              variant='contained'
-              sx={{
-                borderRadius: '8px !important',
-                px: 3.5,
-                py: 1.45,
-                textTransform: 'none',
-                fontWeight: 700,
-                fontSize: '0.98rem',
-                letterSpacing: '-0.01em',
-                color: '#FFFFFF',
-                background: 'linear-gradient(135deg, #8B5CF6 0%, #D946EF 52%, #EC4899 100%)',
-                boxShadow: '0 12px 32px -6px rgba(217, 70, 239, 0.55), 0 0 0 1px rgba(255,255,255,0.16) inset',
-                transition: 'all 0.22s ease',
-                '&:hover': {
-                  background: 'linear-gradient(135deg, #9333EA 0%, #E879F9 52%, #F43F5E 100%)',
-                  boxShadow: '0 16px 38px -6px rgba(236, 72, 153, 0.68), 0 0 0 1px rgba(255,255,255,0.24) inset',
-                  transform: 'translateY(-2px)'
-                }
-              }}
-            >
-              <svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.2' strokeLinecap='round' strokeLinejoin='round' style={{ marginRight: '9px' }}>
-                <circle cx='12' cy='12' r='10' />
-                <line x1='2' y1='12' x2='22' y2='12' />
-                <path d='M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z' />
-              </svg>
-              Conocer más en nodepath.cl
-              <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5' strokeLinecap='round' strokeLinejoin='round' style={{ marginLeft: '8px' }}>
-                <line x1='7' y1='17' x2='17' y2='7' />
-                <polyline points='7 7 17 7 17 17' />
-              </svg>
-            </Button>
+            {!isVetMode && (
+              <Button
+                component='a'
+                href='https://nodepath.cl'
+                target='_blank'
+                rel='noopener noreferrer'
+                variant='contained'
+                sx={{
+                  borderRadius: '8px !important',
+                  px: 3.5,
+                  py: 1.45,
+                  textTransform: 'none',
+                  fontWeight: 700,
+                  fontSize: '0.98rem',
+                  letterSpacing: '-0.01em',
+                  color: '#FFFFFF',
+                  background: 'linear-gradient(135deg, #8B5CF6 0%, #D946EF 52%, #EC4899 100%)',
+                  boxShadow: '0 12px 32px -6px rgba(217, 70, 239, 0.55), 0 0 0 1px rgba(255,255,255,0.16) inset',
+                  transition: 'all 0.22s ease',
+                  '&:hover': {
+                    background: 'linear-gradient(135deg, #9333EA 0%, #E879F9 52%, #F43F5E 100%)',
+                    boxShadow: '0 16px 38px -6px rgba(236, 72, 153, 0.68), 0 0 0 1px rgba(255,255,255,0.24) inset',
+                    transform: 'translateY(-2px)'
+                  }
+                }}
+              >
+                <svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.2' strokeLinecap='round' strokeLinejoin='round' style={{ marginRight: '9px' }}>
+                  <circle cx='12' cy='12' r='10' />
+                  <line x1='2' y1='12' x2='22' y2='12' />
+                  <path d='M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z' />
+                </svg>
+                Conocer más en nodepath.cl
+                <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5' strokeLinecap='round' strokeLinejoin='round' style={{ marginLeft: '8px' }}>
+                  <line x1='7' y1='17' x2='17' y2='7' />
+                  <polyline points='7 7 17 7 17 17' />
+                </svg>
+              </Button>
+            )}
 
             <Box
               sx={{
@@ -421,46 +495,82 @@ const LoginScreen = () => {
                     Continuar con Google
                   </Button>
 
-                  <Button
-                    fullWidth
-                    variant='outlined'
-                    disabled={true}
-                    sx={{
-                      borderColor: 'divider',
-                      color: 'text.disabled',
-                      mt: 1,
-                      '&.Mui-disabled': {
-                        borderColor: 'divider',
-                        color: 'text.disabled'
-                      }
-                    }}
-                  >
-                    <svg width="18" height="18" viewBox="0 0 21 21" style={{ marginRight: '8px', opacity: 0.5 }}>
-                      <path fill="#f25022" d="M1 1h9v9H1z"/>
-                      <path fill="#7fba00" d="M11 1h9v9h-9z"/>
-                      <path fill="#00a4ef" d="M1 11h9v9H1z"/>
-                      <path fill="#ffb900" d="M11 11h9v9h-9z"/>
-                    </svg>
-                    Continuar con Microsoft 365
-                  </Button>
+                  {!isVetMode && (
+                    <>
+                      <Button
+                        fullWidth
+                        variant='outlined'
+                        disabled={true}
+                        sx={{
+                          borderColor: 'divider',
+                          color: 'text.disabled',
+                          mt: 1,
+                          '&.Mui-disabled': {
+                            borderColor: 'divider',
+                            color: 'text.disabled'
+                          }
+                        }}
+                      >
+                        <svg width="18" height="18" viewBox="0 0 21 21" style={{ marginRight: '8px', opacity: 0.5 }}>
+                          <path fill="#f25022" d="M1 1h9v9H1z"/>
+                          <path fill="#7fba00" d="M11 1h9v9h-9z"/>
+                          <path fill="#00a4ef" d="M1 11h9v9H1z"/>
+                          <path fill="#ffb900" d="M11 11h9v9h-9z"/>
+                        </svg>
+                        Continuar con Microsoft 365
+                      </Button>
 
-                  <Button
-                    fullWidth
-                    variant='outlined'
-                    disabled={true}
-                    sx={{
-                      borderColor: 'divider',
-                      color: 'text.disabled',
-                      mt: 1,
-                      '&.Mui-disabled': {
-                        borderColor: 'divider',
-                        color: 'text.disabled'
-                      }
-                    }}
-                  >
-                    <i className="ri-shield-keyhole-line" style={{ marginRight: '8px', fontSize: '18px', opacity: 0.5 }}></i>
-                    SSO / SAML Corporativo
-                  </Button>
+                      <Button
+                        fullWidth
+                        variant='outlined'
+                        disabled={true}
+                        sx={{
+                          borderColor: 'divider',
+                          color: 'text.disabled',
+                          mt: 1,
+                          '&.Mui-disabled': {
+                            borderColor: 'divider',
+                            color: 'text.disabled'
+                          }
+                        }}
+                      >
+                        <i className="ri-shield-keyhole-line" style={{ marginRight: '8px', fontSize: '18px', opacity: 0.5 }}></i>
+                        SSO / SAML Corporativo
+                      </Button>
+                    </>
+                  )}
+
+                  {isVetMode && (
+                    <Box
+                      sx={{
+                        mt: 1.5,
+                        p: 1.5,
+                        borderRadius: 2,
+                        textAlign: 'center',
+                        backgroundColor: 'rgba(37, 211, 102, 0.08)',
+                        border: '1px solid rgba(37, 211, 102, 0.25)'
+                      }}
+                    >
+                      <Typography variant='caption' sx={{ color: 'text.secondary', fontSize: '0.78rem', lineHeight: 1.45, display: 'block' }}>
+                        ¿Sin tiempo para configurar?{' '}
+                        <Box
+                          component='a'
+                          href={vetWhatsAppUrl}
+                          target='_blank'
+                          rel='noopener noreferrer'
+                          sx={{
+                            color: '#34D399',
+                            fontWeight: 700,
+                            textDecoration: 'underline',
+                            '&:hover': { color: '#6EE7B7' }
+                          }}
+                        >
+                          Escríbenos por WhatsApp
+                        </Box>{' '}
+                        y lo dejamos listo gratis en 15 min.
+                      </Typography>
+                    </Box>
+                  )}
                 </form>
               </div>
             </Fade>

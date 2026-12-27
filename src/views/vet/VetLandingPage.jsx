@@ -37,11 +37,51 @@ const RELIEF_CARDS = [
     )
   },
   {
-    title: 'Alivio para recepción, nunca reemplazo',
+    title: 'Tu recepción libre de tareas repetitivas',
     description:
-      'Cada mañana llegan con las horas ya agendadas y los chats filtrados; si entra una urgencia médica, el asistente no diagnostica y deriva de inmediato a un humano.',
+      'Mientras tu equipo atiende mascotas en mesón o asiste en consulta, Nodepath responde precios, entiende audios de WhatsApp y agenda horas. Si entra una urgencia médica, alerta al instante a tu equipo.',
     icon: (
       <svg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#EC4899' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
+        <path d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' />
+        <path d='m9 12 2 2 4-4' />
+      </svg>
+    )
+  }
+]
+
+const EXTRA_DIFFERENTIATORS = [
+  {
+    title: 'Entiende audios y verifica cada respuesta',
+    description:
+      'IA auditada antes de responder: entiende notas de voz, respeta tus valores y jamás inventa precios ni diagnostica.',
+    accent: '#A78BFA',
+    icon: (
+      <svg width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='#A78BFA' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
+        <path d='M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z' />
+        <path d='M19 10v2a7 7 0 0 1-14 0v-2' />
+        <line x1='12' y1='19' x2='12' y2='22' />
+      </svg>
+    )
+  },
+  {
+    title: 'Recordatorios 1 h antes y rescate de inasistencias (No-Show)',
+    description:
+      'Envía aviso automático antes de cada cita y, si un cliente falta, el asistente le escribe solo para reagendar.',
+    accent: '#4ADE80',
+    icon: (
+      <svg width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='#4ADE80' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
+        <path d='M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9' />
+        <path d='M10.3 21a1.94 1.94 0 0 0 3.4 0' />
+      </svg>
+    )
+  },
+  {
+    title: 'Verificado oficialmente por Google',
+    description:
+      'Integración oficial con Google Calendar sin alertas de seguridad y política estricta de privacidad: tus datos nunca se usan para entrenar IA.',
+    accent: '#38BDF8',
+    icon: (
+      <svg width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='#38BDF8' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
         <path d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' />
         <path d='m9 12 2 2 4-4' />
       </svg>
@@ -94,7 +134,7 @@ const FAQS = [
   },
   {
     q: '¿Qué pasa después de los 15 días?',
-    a: 'Si no te ahorra tiempo ni agenda horas reales, se desconecta con un clic y no pagas nada.'
+    a: 'Si te ahorra tiempo y agenda horas reales, puedes continuar con nuestra tarifa especial para Clínicas Fundadoras (desde $49.900/mes, sin contratos anuales y cancelas cuando quieras). Si no te sirve, lo desconectamos con un clic y no pagas nada.'
   }
 ]
 
@@ -451,12 +491,12 @@ export default function VetLandingPage() {
                   </div>
                 </div>
 
-                {/* 3 tarjetas de métricas debajo del video con alto contraste */}
+                {/* 3 sellos de confianza complementarios (sin duplicar los contadores del video) */}
                 <div className='grid grid-cols-3 gap-2.5 mt-2.5'>
                   {[
-                    { value: '24/7', label: 'atención continua' },
-                    { value: '< 5 seg', label: 'tiempo de respuesta' },
-                    { value: '15 min', label: 'listo por QR' }
+                    { value: 'Entiende audios', label: 'de WhatsApp' },
+                    { value: 'Google Verificado', label: 'Calendar oficial' },
+                    { value: 'Rescate No-Show', label: 'reagenda faltas' }
                   ].map((stat, idx) => (
                     <div
                       key={idx}
@@ -466,10 +506,10 @@ export default function VetLandingPage() {
                         border: '1px solid rgba(34, 197, 94, 0.28)'
                       }}
                     >
-                      <div className='text-sm sm:text-lg font-extrabold' style={{ color: '#4ADE80' }}>
+                      <div className='text-xs sm:text-sm font-extrabold leading-tight' style={{ color: '#4ADE80' }}>
                         {stat.value}
                       </div>
-                      <div className='text-[11px] sm:text-xs font-semibold' style={{ color: '#CBD5E1' }}>
+                      <div className='text-[11px] sm:text-xs font-semibold mt-0.5' style={{ color: '#CBD5E1' }}>
                         {stat.label}
                       </div>
                     </div>
@@ -536,6 +576,38 @@ export default function VetLandingPage() {
               </div>
             ))}
           </div>
+
+          {/* Fila compacta de diferenciadores técnicos y de confianza ya construidos */}
+          <div className='grid grid-cols-1 md:grid-cols-3 gap-5 mt-6'>
+            {EXTRA_DIFFERENTIATORS.map((item, idx) => (
+              <div
+                key={idx}
+                className='rounded-2xl p-6 flex items-start gap-4'
+                style={{
+                  backgroundColor: 'rgba(16, 17, 26, 0.86)',
+                  border: '1px solid rgba(255, 255, 255, 0.08)'
+                }}
+              >
+                <div
+                  className='w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5'
+                  style={{
+                    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                    border: `1px solid ${item.accent}44`
+                  }}
+                >
+                  {item.icon}
+                </div>
+                <div>
+                  <h3 className='text-base font-bold text-white leading-snug mb-1.5'>
+                    {item.title}
+                  </h3>
+                  <p className='text-xs sm:text-sm leading-relaxed' style={{ color: '#CBD5E1' }}>
+                    {item.description}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
         </section>
 
         {/* ================================================================
@@ -598,6 +670,38 @@ export default function VetLandingPage() {
                 <p className='text-sm sm:text-[15px] leading-relaxed' style={{ color: '#CBD5E1' }}>
                   {step.description}
                 </p>
+              </div>
+            ))}
+          </div>
+
+          {/* Fila compacta de diferenciadores técnicos y de confianza ya construidos */}
+          <div className='grid grid-cols-1 md:grid-cols-3 gap-5 mt-6'>
+            {EXTRA_DIFFERENTIATORS.map((item, idx) => (
+              <div
+                key={idx}
+                className='rounded-2xl p-6 flex items-start gap-4'
+                style={{
+                  backgroundColor: 'rgba(16, 17, 26, 0.86)',
+                  border: '1px solid rgba(255, 255, 255, 0.08)'
+                }}
+              >
+                <div
+                  className='w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5'
+                  style={{
+                    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                    border: `1px solid ${item.accent}44`
+                  }}
+                >
+                  {item.icon}
+                </div>
+                <div>
+                  <h3 className='text-base font-bold text-white leading-snug mb-1.5'>
+                    {item.title}
+                  </h3>
+                  <p className='text-xs sm:text-sm leading-relaxed' style={{ color: '#CBD5E1' }}>
+                    {item.description}
+                  </p>
+                </div>
               </div>
             ))}
           </div>
@@ -680,9 +784,9 @@ export default function VetLandingPage() {
                 <span>Quiero que lo configuren gratis por mí</span>
               </a>
 
-              {/* Acción secundaria discreta: directo a /marketing/sdr?nicho=veterinaria sin fugas */}
+              {/* Acción secundaria discreta: directo al login con contexto ?nicho=vet */}
               <Link
-                href='/marketing/sdr?nicho=veterinaria'
+                href='/?nicho=vet'
                 className='text-sm font-medium transition-colors hover:text-white underline-offset-4 hover:underline'
                 style={{ color: '#CBD5E1', textDecoration: 'none' }}
               >
@@ -781,7 +885,7 @@ export default function VetLandingPage() {
             <Link href='/terms' style={{ color: 'inherit', textDecoration: 'none' }} className='hover:text-white'>
               Términos
             </Link>
-            <Link href='/marketing/sdr?nicho=veterinaria' style={{ color: 'inherit', textDecoration: 'none' }} className='hover:text-white'>
+            <Link href='/?nicho=vet' style={{ color: 'inherit', textDecoration: 'none' }} className='hover:text-white'>
               Iniciar sesión
             </Link>
           </div>
