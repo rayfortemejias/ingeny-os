@@ -1212,7 +1212,7 @@
         <span class="time-readout" id="timeReadout">00.0s / 34s</span>
         <button class="ctrl-btn active" id="btnRatio169" type="button">16:9 Web</button>
         <button class="ctrl-btn" id="btnRatio916" type="button">9:16 Reels</button>
-        <button class="ctrl-btn" id="btnSfx" type="button">🔇 Audio SFX</button>
+        <button class="ctrl-btn sfx-on" id="btnSfx" type="button">🔊 Voz + SFX</button>
       </div>
     </header>
 
@@ -1703,26 +1703,26 @@
 
     /**
      * ========================================================================
-     * 3. SINTETIZADOR WEB AUDIO API (SFX SUTILES, SILENCIADO POR DEFECTO)
+     * 3. SINTETIZADOR WEB AUDIO API + LOCUCIÓN NEURAL MP3 (ACTIVO POR DEFECTO)
      * ========================================================================
      */
     const SoundFX = (() => {
       let ctx = null;
-      let enabled = false;
+      let enabled = params.get("sound") !== "0";
 
       const ensureCtx = () => {
         if (!ctx) {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (AudioCtx) ctx = new AudioCtx();
         }
-        if (ctx && ctx.state === "suspended") ctx.resume();
+        if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
         return ctx;
       };
 
-      const playTone = ({ freq = 660, freqEnd = null, type = "sine", duration = 0.14, gain = 0.08, delay = 0 }) => {
+      const playTone = ({ freq = 660, freqEnd = null, type = "sine", duration = 0.14, gain = 0.055, delay = 0 }) => {
         if (!enabled) return;
         const c = ensureCtx();
-        if (!c) return;
+        if (!c || c.state !== "running") return;
         const now = c.currentTime + delay;
         const osc = c.createOscillator();
         const g = c.createGain();
@@ -1742,6 +1742,9 @@
 
       return {
         isEnabled: () => enabled,
+        unlock: () => {
+          if (enabled) ensureCtx();
+        },
         setEnabled: (val) => {
           enabled = Boolean(val);
           if (enabled) ensureCtx();
@@ -1751,61 +1754,153 @@
           enabled = !enabled;
           if (enabled) {
             ensureCtx();
-            // Confirmación suave al activar audio
-            playTone({ freq: 587, freqEnd: 880, type: "sine", duration: 0.12, gain: 0.05 });
           }
           return enabled;
         },
-        // Ping suave estilo WhatsApp
         ping: () => {
-          playTone({ freq: 740, type: "sine", duration: 0.09, gain: 0.06, delay: 0 });
-          playTone({ freq: 988, type: "sine", duration: 0.14, gain: 0.055, delay: 0.06 });
+          playTone({ freq: 740, type: "sine", duration: 0.09, gain: 0.04, delay: 0 });
+          playTone({ freq: 988, type: "sine", duration: 0.14, gain: 0.038, delay: 0.06 });
         },
-        // Tic-tac acelerado del reloj en Escena 2
         tick: (urgent = false) => {
           playTone({
             freq: urgent ? 1180 : 880,
             freqEnd: urgent ? 620 : 520,
             type: "triangle",
             duration: 0.045,
-            gain: urgent ? 0.05 : 0.035
+            gain: urgent ? 0.035 : 0.025
           });
         },
-        // Alerta roja sutil
         alert: () => {
-          playTone({ freq: 320, freqEnd: 220, type: "sine", duration: 0.24, gain: 0.07 });
-          playTone({ freq: 240, freqEnd: 170, type: "triangle", duration: 0.26, gain: 0.045, delay: 0.12 });
+          playTone({ freq: 320, freqEnd: 220, type: "sine", duration: 0.24, gain: 0.05 });
+          playTone({ freq: 240, freqEnd: 170, type: "triangle", duration: 0.26, gain: 0.032, delay: 0.12 });
         },
-        // Pulso futurista al activar anillo IA Nodepath
         aiPulse: () => {
-          playTone({ freq: 220, freqEnd: 660, type: "sine", duration: 0.42, gain: 0.075 });
-          playTone({ freq: 440, freqEnd: 880, type: "triangle", duration: 0.36, gain: 0.04, delay: 0.06 });
+          playTone({ freq: 220, freqEnd: 660, type: "sine", duration: 0.42, gain: 0.05 });
+          playTone({ freq: 440, freqEnd: 880, type: "triangle", duration: 0.36, gain: 0.028, delay: 0.06 });
         },
-        // Chime armónico limpio al agendar hora en Calendario
         chime: () => {
-          playTone({ freq: 523.25, type: "sine", duration: 0.24, gain: 0.065, delay: 0 });
-          playTone({ freq: 659.25, type: "sine", duration: 0.26, gain: 0.06, delay: 0.07 });
-          playTone({ freq: 1046.5, type: "sine", duration: 0.38, gain: 0.055, delay: 0.14 });
+          playTone({ freq: 523.25, type: "sine", duration: 0.24, gain: 0.045, delay: 0 });
+          playTone({ freq: 659.25, type: "sine", duration: 0.26, gain: 0.04, delay: 0.07 });
+          playTone({ freq: 1046.5, type: "sine", duration: 0.38, gain: 0.038, delay: 0.14 });
         }
       };
     })();
 
-    // Marcadores exactos de SFX a lo largo de los 34s
+    // Reproductor de voz en off sincronizado con cada subtítulo (MP3 neuronal en español)
+    const VoicePlayer = (() => {
+      const clips = {
+        v1: { src: "voice-s1.mp3", start: 0.15, end: 5.0 },
+        v2: { src: "voice-s2.mp3", start: 5.05, end: 11.5 },
+        v3: { src: "voice-s3.mp3", start: 11.75, end: 23.0 },
+        v4: { src: "voice-s4.mp3", start: 23.15, end: 29.0 },
+        v5: { src: "voice-s5.mp3", start: 29.0, end: 34.0 }
+      };
+
+      const audios = {};
+      Object.entries(clips).forEach(([id, info]) => {
+        const a = new Audio(info.src);
+        a.preload = "auto";
+        a.volume = 0.96;
+        audios[id] = a;
+      });
+
+      let activeAudio = null;
+      let autoplayBlocked = false;
+
+      const notifyParent = (type) => {
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type }, "*");
+          }
+        } catch (_) {}
+      };
+
+      const stopAll = () => {
+        Object.values(audios).forEach((a) => {
+          try {
+            a.pause();
+            a.currentTime = 0;
+          } catch (_) {}
+        });
+        activeAudio = null;
+      };
+
+      const playClip = (id, offsetSec = 0) => {
+        if (!SoundFX.isEnabled()) return;
+        stopAll();
+        const a = audios[id];
+        if (!a) return;
+        activeAudio = a;
+        try {
+          a.currentTime = Math.max(0, offsetSec);
+          const p = a.play();
+          if (p && typeof p.then === "function") {
+            p.then(() => {
+              autoplayBlocked = false;
+              notifyParent("AUDIO_ACTIVE");
+            }).catch(() => {
+              autoplayBlocked = true;
+              notifyParent("AUDIO_BLOCKED");
+            });
+          }
+        } catch (_) {
+          autoplayBlocked = true;
+          notifyParent("AUDIO_BLOCKED");
+        }
+      };
+
+      const syncToCurrentTime = (t) => {
+        if (!SoundFX.isEnabled()) return;
+        for (const [id, info] of Object.entries(clips)) {
+          if (t >= info.start && t < info.end - 0.6) {
+            playClip(id, Math.max(0, t - info.start));
+            return;
+          }
+        }
+      };
+
+      return {
+        playClip,
+        stopAll,
+        syncToCurrentTime,
+        pauseCurrent: () => {
+          if (activeAudio) {
+            try { activeAudio.pause(); } catch (_) {}
+          }
+        },
+        resumeCurrent: (t) => {
+          if (!SoundFX.isEnabled()) return;
+          if (activeAudio && activeAudio.paused && !activeAudio.ended) {
+            activeAudio.play().catch(() => {});
+          } else if (autoplayBlocked) {
+            syncToCurrentTime(t);
+          }
+        },
+        isBlocked: () => autoplayBlocked
+      };
+    })();
+
+    // Marcadores exactos de Voz + SFX a lo largo de los 34s
     const SFX_CUES = [
-      { id: "s1p1", t: 0.85, fn: () => SoundFX.ping() },
-      { id: "s1p2", t: 1.55, fn: () => SoundFX.ping() },
-      { id: "s1p3", t: 2.25, fn: () => SoundFX.ping() },
-      { id: "s2t1", t: 5.8,  fn: () => SoundFX.tick(false) },
-      { id: "s2t2", t: 6.5,  fn: () => SoundFX.tick(false) },
-      { id: "s2t3", t: 7.2,  fn: () => SoundFX.tick(true) },
-      { id: "s2t4", t: 7.9,  fn: () => SoundFX.tick(true) },
-      { id: "s2al", t: 8.65, fn: () => SoundFX.alert() },
+      { id: "v1",   t: 0.15,  fn: () => VoicePlayer.playClip("v1") },
+      { id: "s1p1", t: 0.85,  fn: () => SoundFX.ping() },
+      { id: "s1p2", t: 1.55,  fn: () => SoundFX.ping() },
+      { id: "s1p3", t: 2.25,  fn: () => SoundFX.ping() },
+      { id: "v2",   t: 5.05,  fn: () => VoicePlayer.playClip("v2") },
+      { id: "s2t1", t: 5.8,   fn: () => SoundFX.tick(false) },
+      { id: "s2t2", t: 6.5,   fn: () => SoundFX.tick(false) },
+      { id: "s2t3", t: 7.2,   fn: () => SoundFX.tick(true) },
+      { id: "s2t4", t: 7.9,   fn: () => SoundFX.tick(true) },
+      { id: "s2al", t: 8.65,  fn: () => SoundFX.alert() },
       { id: "s3ai", t: 11.55, fn: () => SoundFX.aiPulse() },
+      { id: "v3",   t: 11.75, fn: () => VoicePlayer.playClip("v3") },
       { id: "s3m2", t: 15.65, fn: () => SoundFX.ping() },
       { id: "s3m4", t: 17.55, fn: () => SoundFX.ping() },
-      { id: "s3cal", t: 19.65, fn: () => SoundFX.chime() },
-      { id: "s4m1", t: 23.4, fn: () => SoundFX.ping() },
-      { id: "s5end", t: 32.15, fn: () => SoundFX.chime() }
+      { id: "s3cal",t: 19.65, fn: () => SoundFX.chime() },
+      { id: "v4",   t: 23.15, fn: () => VoicePlayer.playClip("v4") },
+      { id: "s4m1", t: 23.4,  fn: () => SoundFX.ping() },
+      { id: "v5",   t: 29.0,  fn: () => VoicePlayer.playClip("v5") },
+      { id: "s5end",t: 32.15, fn: () => SoundFX.chime() }
     ];
 
     /**
@@ -2259,6 +2354,7 @@
         if (currentTime >= CONFIG.durationSec) {
           currentTime = 0;
           firedCues.clear();
+          VoicePlayer.stopAll();
         } else {
           triggerAudioCues(prevT, currentTime);
         }
@@ -2273,12 +2369,18 @@
       lastTimestamp = null;
       btnPlayPause.textContent = isPlaying ? "⏸ Pausar" : "▶ Reproducir";
       btnPlayPause.classList.toggle("active", isPlaying);
+      if (isPlaying) {
+        VoicePlayer.resumeCurrent(currentTime);
+      } else {
+        VoicePlayer.pauseCurrent();
+      }
     }
 
     function restartTimeline() {
       currentTime = 0;
       lastTimestamp = null;
       firedCues.clear();
+      VoicePlayer.stopAll();
       renderAt(0);
       if (!isPlaying) setPlaying(true);
     }
@@ -2287,10 +2389,14 @@
       currentTime = clamp(targetSec, 0, CONFIG.durationSec - 0.01);
       lastTimestamp = null;
       firedCues.clear();
+      VoicePlayer.stopAll();
       for (const cue of SFX_CUES) {
         if (cue.t < currentTime) firedCues.add(cue.id);
       }
       renderAt(currentTime);
+      if (isPlaying && SoundFX.isEnabled()) {
+        VoicePlayer.syncToCurrentTime(currentTime);
+      }
     }
 
     // Eventos de controles
@@ -2306,10 +2412,19 @@
       applyStageLayout();
     });
 
+    const syncSoundBtnUi = (on) => {
+      btnSfx.textContent = on ? "🔊 Voz + SFX" : "🔇 Silenciado";
+      btnSfx.classList.toggle("sfx-on", on);
+    };
+
     btnSfx.addEventListener("click", () => {
       const on = SoundFX.toggle();
-      btnSfx.textContent = on ? "🔊 Audio SFX" : "🔇 Audio SFX";
-      btnSfx.classList.toggle("sfx-on", on);
+      syncSoundBtnUi(on);
+      if (on) {
+        VoicePlayer.syncToCurrentTime(currentTime);
+      } else {
+        VoicePlayer.stopAll();
+      }
     });
 
     progressTrack.addEventListener("click", (e) => {
@@ -2329,20 +2444,40 @@
       }
     });
 
-    // Soporte opcional de parámetro ?sound=1 y mensajes postMessage desde la landing
-    if (params.get("sound") === "1") {
-      SoundFX.setEnabled(true);
-      btnSfx.textContent = "🔊 Audio SFX";
-      btnSfx.classList.add("sfx-on");
-    }
+    // Desbloqueo automático de audio en el primer gesto del usuario si el navegador bloqueó autoplay
+    const unlockOnGesture = () => {
+      if (SoundFX.isEnabled()) {
+        SoundFX.unlock();
+        if (VoicePlayer.isBlocked() && isPlaying) {
+          VoicePlayer.syncToCurrentTime(currentTime);
+        }
+      }
+    };
+    window.addEventListener("pointerdown", unlockOnGesture, { passive: true });
+    window.addEventListener("touchstart", unlockOnGesture, { passive: true });
+
+    // Estado inicial de sonido (activo por defecto salvo ?sound=0)
+    syncSoundBtnUi(SoundFX.isEnabled());
 
     window.addEventListener("message", (event) => {
       const msg = event.data;
       if (!msg || typeof msg !== "object") return;
       if (msg.type === "SET_SFX") {
         const on = SoundFX.setEnabled(Boolean(msg.enabled));
-        btnSfx.textContent = on ? "🔊 Audio SFX" : "🔇 Audio SFX";
-        btnSfx.classList.toggle("sfx-on", on);
+        syncSoundBtnUi(on);
+        if (on) {
+          SoundFX.unlock();
+          if (isPlaying) VoicePlayer.syncToCurrentTime(currentTime);
+        } else {
+          VoicePlayer.stopAll();
+        }
+      } else if (msg.type === "UNLOCK_AUDIO") {
+        if (SoundFX.isEnabled()) {
+          SoundFX.unlock();
+          if (isPlaying && VoicePlayer.isBlocked()) {
+            VoicePlayer.syncToCurrentTime(currentTime);
+          }
+        }
       } else if (msg.type === "SET_PLAYING") {
         setPlaying(Boolean(msg.playing));
       } else if (msg.type === "RESTART") {

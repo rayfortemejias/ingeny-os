@@ -130,24 +130,58 @@ export default function VetLandingPage() {
   const heroIframeRef = useRef(null)
   const modalIframeRef = useRef(null)
 
-  const [heroSoundOn, setHeroSoundOn] = useState(false)
+  const [heroSoundOn, setHeroSoundOn] = useState(true)
+  const [audioBlocked, setAudioBlocked] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
   const [modalSoundOn, setModalSoundOn] = useState(true)
   const [modalKey, setModalKey] = useState(0)
   const [openFaq, setOpenFaq] = useState(0)
 
   const clinicaQuery = clinicaParam ? `&clinica=${encodeURIComponent(clinicaParam)}` : ''
-  // Hero arranca automáticamente en loop y silenciado (sin overlay oscuro)
-  const heroIframeSrc = `/vet-promo/index.html?embed=1&ratio=16:9${clinicaQuery}`
-  // Modal reproduce desde 0:00 con sonido activado
+  // Hero arranca automáticamente en loop con voz y sonido activos por defecto
+  const heroIframeSrc = `/vet-promo/index.html?embed=1&ratio=16:9&sound=1${clinicaQuery}`
+  // Modal reproduce desde 0:00 con voz y sonido activados
   const modalIframeSrc = `/vet-promo/index.html?embed=1&ratio=16:9&sound=1${clinicaQuery}`
 
   const toggleHeroSound = (e) => {
     e.stopPropagation()
+    // Si el navegador bloqueó el autoplay con audio, el primer clic desbloquea y deja sonido activo
+    if (audioBlocked) {
+      setAudioBlocked(false)
+      setHeroSoundOn(true)
+      heroIframeRef.current?.contentWindow?.postMessage({ type: 'SET_SFX', enabled: true }, '*')
+      return
+    }
     const next = !heroSoundOn
     setHeroSoundOn(next)
     heroIframeRef.current?.contentWindow?.postMessage({ type: 'SET_SFX', enabled: next }, '*')
   }
+
+  // Sincronizar estado real de audio con el iframe y desbloquear al primer gesto del usuario si el navegador bloqueó autoplay
+  useEffect(() => {
+    const onMessage = (event) => {
+      if (event.data?.type === 'AUDIO_BLOCKED') {
+        setAudioBlocked(true)
+      } else if (event.data?.type === 'AUDIO_ACTIVE') {
+        setAudioBlocked(false)
+      }
+    }
+    const unlockOnFirstInteraction = () => {
+      if (!modalOpen && heroSoundOn) {
+        heroIframeRef.current?.contentWindow?.postMessage({ type: 'UNLOCK_AUDIO' }, '*')
+      }
+    }
+    window.addEventListener('message', onMessage)
+    window.addEventListener('pointerdown', unlockOnFirstInteraction, { passive: true })
+    window.addEventListener('touchstart', unlockOnFirstInteraction, { passive: true })
+    window.addEventListener('keydown', unlockOnFirstInteraction, { passive: true })
+    return () => {
+      window.removeEventListener('message', onMessage)
+      window.removeEventListener('pointerdown', unlockOnFirstInteraction)
+      window.removeEventListener('touchstart', unlockOnFirstInteraction)
+      window.removeEventListener('keydown', unlockOnFirstInteraction)
+    }
+  }, [modalOpen, heroSoundOn])
 
   const openFullModal = (e) => {
     if (e) e.stopPropagation()
@@ -392,13 +426,13 @@ export default function VetLandingPage() {
                       onClick={toggleHeroSound}
                       className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-white cursor-pointer transition-all hover:scale-105'
                       style={{
-                        backgroundColor: heroSoundOn ? 'rgba(37, 211, 102, 0.25)' : 'rgba(7, 9, 19, 0.78)',
-                        border: heroSoundOn ? '1px solid rgba(37, 211, 102, 0.65)' : '1px solid rgba(255, 255, 255, 0.22)',
+                        backgroundColor: heroSoundOn && !audioBlocked ? 'rgba(37, 211, 102, 0.25)' : 'rgba(7, 9, 19, 0.78)',
+                        border: heroSoundOn && !audioBlocked ? '1px solid rgba(37, 211, 102, 0.65)' : '1px solid rgba(255, 255, 255, 0.22)',
                         backdropFilter: 'blur(12px)',
                         WebkitBackdropFilter: 'blur(12px)'
                       }}
                     >
-                      <span>{heroSoundOn ? '🔇 Silenciar' : '🔊 Activar sonido'}</span>
+                      <span>{heroSoundOn && !audioBlocked ? '🔇 Silenciar' : '🔊 Activar sonido'}</span>
                     </button>
 
                     <button
