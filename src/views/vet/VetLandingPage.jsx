@@ -766,13 +766,13 @@ export default function VetLandingPage() {
               ))}
             </div>
 
-            {/* Acción principal: WhatsApp con mensaje prellenado */}
-            <div className='flex flex-col items-center gap-4'>
+            {/* Dos botones destacados con colores distintos */}
+            <div className='flex flex-col items-center gap-3.5 max-w-xl mx-auto'>
               <a
                 href={WHATSAPP_URL}
                 target='_blank'
                 rel='noopener noreferrer'
-                className='w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-xl text-base sm:text-lg font-extrabold transition-all hover:-translate-y-0.5'
+                className='w-full inline-flex items-center justify-center gap-3 px-7 py-4 rounded-xl text-base sm:text-lg font-extrabold transition-all hover:-translate-y-0.5'
                 style={{
                   background: 'linear-gradient(135deg, #25D366 0%, #10B981 100%)',
                   color: '#041311',
@@ -781,16 +781,23 @@ export default function VetLandingPage() {
                 }}
               >
                 <WhatsAppIcon size={22} color='#041311' />
-                <span>Quiero que lo configuren gratis por mí</span>
+                <span>Quiero que me ayuden a configurar e iniciar gratis</span>
               </a>
 
-              {/* Acción secundaria discreta: directo al login con contexto ?nicho=vet */}
               <Link
                 href='/?nicho=vet'
-                className='text-sm font-medium transition-colors hover:text-white underline-offset-4 hover:underline'
-                style={{ color: '#CBD5E1', textDecoration: 'none' }}
+                className='w-full inline-flex items-center justify-center gap-2.5 px-7 py-4 rounded-xl text-sm sm:text-base font-extrabold text-white transition-all hover:-translate-y-0.5'
+                style={{
+                  background: 'linear-gradient(135deg, #8B5CF6 0%, #D946EF 55%, #EC4899 100%)',
+                  boxShadow: '0 14px 36px -8px rgba(217, 70, 239, 0.55), inset 0 1px 0 rgba(255,255,255,0.2)',
+                  textDecoration: 'none'
+                }}
               >
-                Prefiero crear mi cuenta y probar la plataforma por mi cuenta →
+                <span>Prefiero crear mi cuenta e ingresar a la plataforma primero</span>
+                <svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5' strokeLinecap='round' strokeLinejoin='round' className='shrink-0'>
+                  <line x1='5' y1='12' x2='19' y2='12' />
+                  <polyline points='12 5 19 12 12 19' />
+                </svg>
               </Link>
             </div>
           </div>
