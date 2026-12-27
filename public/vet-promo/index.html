@@ -1742,6 +1742,11 @@
 
       return {
         isEnabled: () => enabled,
+        setEnabled: (val) => {
+          enabled = Boolean(val);
+          if (enabled) ensureCtx();
+          return enabled;
+        },
         toggle: () => {
           enabled = !enabled;
           if (enabled) {
@@ -2320,6 +2325,27 @@
         e.preventDefault();
         setPlaying(!isPlaying);
       } else if (e.key === "r" || e.key === "R") {
+        restartTimeline();
+      }
+    });
+
+    // Soporte opcional de parámetro ?sound=1 y mensajes postMessage desde la landing
+    if (params.get("sound") === "1") {
+      SoundFX.setEnabled(true);
+      btnSfx.textContent = "🔊 Audio SFX";
+      btnSfx.classList.add("sfx-on");
+    }
+
+    window.addEventListener("message", (event) => {
+      const msg = event.data;
+      if (!msg || typeof msg !== "object") return;
+      if (msg.type === "SET_SFX") {
+        const on = SoundFX.setEnabled(Boolean(msg.enabled));
+        btnSfx.textContent = on ? "🔊 Audio SFX" : "🔇 Audio SFX";
+        btnSfx.classList.toggle("sfx-on", on);
+      } else if (msg.type === "SET_PLAYING") {
+        setPlaying(Boolean(msg.playing));
+      } else if (msg.type === "RESTART") {
         restartTimeline();
       }
     });

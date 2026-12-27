@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 
@@ -53,8 +53,8 @@ const ACTIVATION_STEPS = [
   {
     number: '1',
     tag: '5 minutos · Por WhatsApp',
-    title: 'Nos pasas tus datos básicos (5 min)',
-    description: 'Horarios, servicios y valores frecuentes por WhatsApp.'
+    title: 'Nos pasas tus datos básicos',
+    description: 'Horarios de atención, servicios y valores frecuentes de tu clínica.'
   },
   {
     number: '2',
@@ -72,6 +72,13 @@ const ACTIVATION_STEPS = [
   }
 ]
 
+const PILOT_BENEFITS = [
+  'Sin tarjeta de crédito',
+  'Configuración incluida en 15 min',
+  'Usas tu mismo número de WhatsApp',
+  'Soporte directo por WhatsApp'
+]
+
 const FAQS = [
   {
     q: '¿Tengo que cambiar mi número de WhatsApp?',
@@ -80,6 +87,10 @@ const FAQS = [
   {
     q: '¿Qué pasa si un cliente escribe por una urgencia?',
     a: 'El asistente jamás da diagnósticos médicos; detecta urgencias y alerta/deriva de inmediato al equipo.'
+  },
+  {
+    q: '¿Puedo intervenir y responder yo manualmente cuando quiera?',
+    a: 'Sí. Mantienes el control total de tu WhatsApp en todo momento: puedes pausar el asistente o tomar cualquier conversación manualmente con un clic desde tu celular o desde la plataforma.'
   },
   {
     q: '¿Qué pasa después de los 15 días?',
@@ -116,29 +127,82 @@ export default function VetLandingPage() {
   const searchParams = useSearchParams()
   const clinicaParam = (searchParams.get('clinica') || '').trim()
 
-  const [videoStarted, setVideoStarted] = useState(false)
-  const [videoKey, setVideoKey] = useState(0)
+  const heroIframeRef = useRef(null)
+  const modalIframeRef = useRef(null)
+
+  const [heroSoundOn, setHeroSoundOn] = useState(false)
+  const [modalOpen, setModalOpen] = useState(false)
+  const [modalSoundOn, setModalSoundOn] = useState(true)
+  const [modalKey, setModalKey] = useState(0)
   const [openFaq, setOpenFaq] = useState(0)
 
   const clinicaQuery = clinicaParam ? `&clinica=${encodeURIComponent(clinicaParam)}` : ''
-  const iframeSrc = videoStarted
-    ? `/vet-promo/index.html?embed=1&ratio=16:9${clinicaQuery}`
-    : `/vet-promo/index.html?embed=1&ratio=16:9&t=19.8&pause=1${clinicaQuery}`
+  // Hero arranca automáticamente en loop y silenciado (sin overlay oscuro)
+  const heroIframeSrc = `/vet-promo/index.html?embed=1&ratio=16:9${clinicaQuery}`
+  // Modal reproduce desde 0:00 con sonido activado
+  const modalIframeSrc = `/vet-promo/index.html?embed=1&ratio=16:9&sound=1${clinicaQuery}`
 
-  const handlePlayVideo = () => {
-    setVideoStarted(true)
-    setVideoKey(k => k + 1)
+  const toggleHeroSound = (e) => {
+    e.stopPropagation()
+    const next = !heroSoundOn
+    setHeroSoundOn(next)
+    heroIframeRef.current?.contentWindow?.postMessage({ type: 'SET_SFX', enabled: next }, '*')
   }
+
+  const openFullModal = (e) => {
+    if (e) e.stopPropagation()
+    // Pausar y silenciar el video de fondo para evitar doble audio
+    heroIframeRef.current?.contentWindow?.postMessage({ type: 'SET_SFX', enabled: false }, '*')
+    heroIframeRef.current?.contentWindow?.postMessage({ type: 'SET_PLAYING', playing: false }, '*')
+    setHeroSoundOn(false)
+    setModalSoundOn(true)
+    setModalKey(k => k + 1)
+    setModalOpen(true)
+  }
+
+  const closeFullModal = () => {
+    setModalOpen(false)
+    heroIframeRef.current?.contentWindow?.postMessage({ type: 'SET_PLAYING', playing: true }, '*')
+  }
+
+  const toggleModalSound = () => {
+    const next = !modalSoundOn
+    setModalSoundOn(next)
+    modalIframeRef.current?.contentWindow?.postMessage({ type: 'SET_SFX', enabled: next }, '*')
+  }
+
+  const scrollToPilot = (e) => {
+    e.preventDefault()
+    const target = document.getElementById('piloto')
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
+
+  useEffect(() => {
+    if (!modalOpen) return
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') closeFullModal()
+    }
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = ''
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [modalOpen])
 
   return (
     <div
+      id='top'
       style={{
         minHeight: '100vh',
         backgroundColor: '#07070E',
         color: '#F8FAFC',
         fontFamily: 'var(--font-inter), Inter, system-ui, -apple-system, sans-serif',
         position: 'relative',
-        overflowX: 'hidden'
+        overflowX: 'hidden',
+        scrollBehavior: 'smooth'
       }}
     >
       {/* Brillos radiales suaves coherentes con nodepath.cl */}
@@ -160,14 +224,14 @@ export default function VetLandingPage() {
           position: 'sticky',
           top: 0,
           zIndex: 40,
-          backgroundColor: 'rgba(7, 7, 14, 0.82)',
+          backgroundColor: 'rgba(7, 7, 14, 0.85)',
           backdropFilter: 'blur(18px)',
           WebkitBackdropFilter: 'blur(18px)',
           borderBottom: '1px solid rgba(255, 255, 255, 0.08)'
         }}
       >
         <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4'>
-          <a href='https://nodepath.cl' target='_blank' rel='noopener noreferrer' style={{ textDecoration: 'none' }}>
+          <a href='#top' style={{ textDecoration: 'none' }} aria-label='Nodepath Veterinarias'>
             <NodepathLogo />
           </a>
 
@@ -205,15 +269,15 @@ export default function VetLandingPage() {
 
       <main style={{ position: 'relative', zIndex: 1 }}>
         {/* ================================================================
-            BLOQUE 1: HERO + VIDEO ARRIBA DEL TODO
+            BLOQUE 1: HERO 42% IZQUIERDA + 58% DERECHA (VIDEO PROTAGONISTA AUTOPLAY)
             ================================================================ */}
-        <section className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 lg:pt-20 pb-16 sm:pb-24'>
-          <div className='grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center'>
-            {/* Columna Izquierda: Copy + CTA */}
-            <div className='lg:col-span-6 flex flex-col items-start'>
+        <section className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 lg:pt-14 pb-16 sm:pb-24'>
+          <div className='grid grid-cols-1 lg:grid-cols-[42fr_58fr] gap-8 lg:gap-10 items-center'>
+            {/* Columna Izquierda (42%): Copy + CTA */}
+            <div className='flex flex-col items-start'>
               {/* Etiqueta superior de escasez real */}
               <div
-                className='inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold mb-6'
+                className='inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold mb-5'
                 style={{
                   backgroundColor: 'rgba(139, 92, 246, 0.14)',
                   border: '1px solid rgba(139, 92, 246, 0.42)',
@@ -227,7 +291,8 @@ export default function VetLandingPage() {
                     borderRadius: '999px',
                     backgroundColor: '#25D366',
                     boxShadow: '0 0 10px #25D366',
-                    display: 'inline-block'
+                    display: 'inline-block',
+                    flexShrink: 0
                   }}
                 />
                 <span>Piloto gratuito · Solo 2 cupos para clínicas veterinarias esta semana</span>
@@ -235,7 +300,7 @@ export default function VetLandingPage() {
 
               {/* Titular principal */}
               <h1
-                className='text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.12] mb-5'
+                className='text-3xl sm:text-4xl lg:text-[2.65rem] font-extrabold tracking-tight leading-[1.12] mb-5'
                 style={{ color: '#FFFFFF' }}
               >
                 Atiende tu WhatsApp veterinario 24/7{' '}
@@ -250,18 +315,19 @@ export default function VetLandingPage() {
                 </span>
               </h1>
 
-              {/* Subtítulo */}
+              {/* Subtítulo con alto contraste */}
               <p
-                className='text-base sm:text-lg leading-relaxed mb-8 max-w-xl'
+                className='text-base sm:text-lg leading-relaxed mb-7'
                 style={{ color: '#CBD5E1' }}
               >
                 Responde precios de consultas, vacunas y peluquería en segundos — incluso cuando estás en consulta o fuera de horario. Sin cambiar tu número.
               </p>
 
-              {/* Botón principal destacado */}
+              {/* Botón principal destacado (smooth scroll a la oferta $0 / 15 días gratis) */}
               <div className='flex flex-col items-stretch sm:items-start gap-3.5 w-full sm:w-auto'>
                 <a
                   href='#piloto'
+                  onClick={scrollToPilot}
                   className='inline-flex items-center justify-center gap-2.5 px-7 py-4 rounded-xl text-base sm:text-lg font-extrabold text-white transition-all hover:-translate-y-0.5'
                   style={{
                     background: 'linear-gradient(135deg, #8B5CF6 0%, #D946EF 55%, #EC4899 100%)',
@@ -274,7 +340,7 @@ export default function VetLandingPage() {
                 </a>
 
                 {/* Micro-texto de confianza */}
-                <div className='flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm font-medium' style={{ color: '#94A3B8' }}>
+                <div className='flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm font-medium' style={{ color: '#CBD5E1' }}>
                   <span className='inline-flex items-center gap-1.5'>
                     <CheckIcon size={14} /> Sin tarjeta
                   </span>
@@ -288,84 +354,71 @@ export default function VetLandingPage() {
               </div>
             </div>
 
-            {/* Columna Derecha: Video embebido 16:9 grande con botón de Play claro */}
-            <div className='lg:col-span-6 w-full'>
+            {/* Columna Derecha (58%): Video protagonista con autoplay, sin overlay oscuro */}
+            <div className='w-full'>
               <div
                 className='rounded-2xl p-2 sm:p-2.5'
                 style={{
                   backgroundColor: '#10111A',
-                  border: '1px solid rgba(255, 255, 255, 0.10)',
-                  boxShadow: '0 28px 70px -18px rgba(0, 0, 0, 0.85), 0 0 60px -24px rgba(139, 92, 246, 0.45)'
+                  border: '1px solid rgba(255, 255, 255, 0.12)',
+                  boxShadow: '0 28px 70px -18px rgba(0, 0, 0, 0.85), 0 0 64px -24px rgba(139, 92, 246, 0.45)'
                 }}
               >
-                {/* Contenedor 16:9 del video animado */}
+                {/* Contenedor 16:9 limpio — autoplay inmediato + clic abre modal con sonido */}
                 <div
-                  className='relative w-full overflow-hidden rounded-xl'
-                  style={{ aspectRatio: '16 / 9', backgroundColor: '#070913' }}
+                  onClick={openFullModal}
+                  role='button'
+                  tabIndex={0}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') openFullModal(e) }}
+                  aria-label='Ver video en pantalla grande con sonido'
+                  className='relative w-full overflow-hidden rounded-xl cursor-pointer group'
+                  style={{ aspectRatio: '16 / 9', minHeight: '215px', backgroundColor: '#070913' }}
                 >
                   <iframe
-                    key={videoKey}
-                    src={iframeSrc}
+                    ref={heroIframeRef}
+                    src={heroIframeSrc}
                     title='Demo animada Nodepath para clínicas veterinarias'
-                    className='absolute inset-0 w-full h-full border-0'
+                    className='absolute inset-0 w-full h-full border-0 pointer-events-none'
                     allow='autoplay'
                   />
 
-                  {/* Overlay con botón de Play claro antes de iniciar */}
-                  {!videoStarted && (
+                  {/* Controles flotantes discretos en la esquina inferior derecha */}
+                  <div
+                    className='absolute bottom-3 right-3 z-20 flex items-center gap-2'
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <button
                       type='button'
-                      onClick={handlePlayVideo}
-                      aria-label='Reproducir video demostrativo de 34 segundos'
-                      className='absolute inset-0 w-full h-full flex flex-col items-center justify-center gap-3 cursor-pointer border-0 transition-all group'
+                      onClick={toggleHeroSound}
+                      className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-white cursor-pointer transition-all hover:scale-105'
                       style={{
-                        background:
-                          'radial-gradient(circle at center, rgba(7, 9, 19, 0.32) 0%, rgba(7, 9, 19, 0.72) 100%)'
+                        backgroundColor: heroSoundOn ? 'rgba(37, 211, 102, 0.25)' : 'rgba(7, 9, 19, 0.78)',
+                        border: heroSoundOn ? '1px solid rgba(37, 211, 102, 0.65)' : '1px solid rgba(255, 255, 255, 0.22)',
+                        backdropFilter: 'blur(12px)',
+                        WebkitBackdropFilter: 'blur(12px)'
                       }}
                     >
-                      <span
-                        className='w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center transition-transform duration-200 group-hover:scale-110'
-                        style={{
-                          background: 'linear-gradient(135deg, #25D366 0%, #10B981 100%)',
-                          boxShadow: '0 0 0 10px rgba(37, 211, 102, 0.2), 0 16px 38px rgba(37, 211, 102, 0.55)'
-                        }}
-                      >
-                        <svg width='28' height='28' viewBox='0 0 24 24' fill='#041311' style={{ marginLeft: 3 }}>
-                          <polygon points='5 3 19 12 5 21 5 3' />
-                        </svg>
-                      </span>
-                      <span
-                        className='px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold text-white'
-                        style={{
-                          backgroundColor: 'rgba(7, 9, 19, 0.84)',
-                          border: '1px solid rgba(255, 255, 255, 0.18)',
-                          backdropFilter: 'blur(10px)'
-                        }}
-                      >
-                        Ver cómo funciona en 34 seg
-                      </span>
+                      <span>{heroSoundOn ? '🔇 Silenciar' : '🔊 Activar sonido'}</span>
                     </button>
-                  )}
 
-                  {/* Botón discreto de reiniciar una vez reproduciendo */}
-                  {videoStarted && (
                     <button
                       type='button'
-                      onClick={handlePlayVideo}
-                      className='absolute top-3 right-3 px-3 py-1.5 rounded-full text-xs font-bold text-white cursor-pointer transition-opacity opacity-80 hover:opacity-100'
+                      onClick={openFullModal}
+                      className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-white cursor-pointer transition-all hover:scale-105'
                       style={{
-                        backgroundColor: 'rgba(7, 9, 19, 0.76)',
-                        border: '1px solid rgba(255, 255, 255, 0.16)',
-                        backdropFilter: 'blur(10px)'
+                        backgroundColor: 'rgba(139, 92, 246, 0.34)',
+                        border: '1px solid rgba(167, 139, 250, 0.6)',
+                        backdropFilter: 'blur(12px)',
+                        WebkitBackdropFilter: 'blur(12px)'
                       }}
                     >
-                      ↺ Reiniciar video
+                      <span>⛶ Ver en grande</span>
                     </button>
-                  )}
+                  </div>
                 </div>
 
-                {/* Mini indicadores inferiores estilo captura 1 de nodepath.cl */}
-                <div className='grid grid-cols-3 gap-2 mt-2.5'>
+                {/* 3 tarjetas de métricas debajo del video con alto contraste */}
+                <div className='grid grid-cols-3 gap-2.5 mt-2.5'>
                   {[
                     { value: '24/7', label: 'atención continua' },
                     { value: '< 5 seg', label: 'tiempo de respuesta' },
@@ -375,14 +428,14 @@ export default function VetLandingPage() {
                       key={idx}
                       className='rounded-xl py-2.5 px-2 text-center'
                       style={{
-                        backgroundColor: 'rgba(16, 185, 129, 0.08)',
-                        border: '1px solid rgba(16, 185, 129, 0.22)'
+                        backgroundColor: 'rgba(16, 185, 129, 0.10)',
+                        border: '1px solid rgba(34, 197, 94, 0.28)'
                       }}
                     >
-                      <div className='text-sm sm:text-lg font-extrabold' style={{ color: '#22C55E' }}>
+                      <div className='text-sm sm:text-lg font-extrabold' style={{ color: '#4ADE80' }}>
                         {stat.value}
                       </div>
-                      <div className='text-[11px] sm:text-xs font-medium' style={{ color: '#94A3B8' }}>
+                      <div className='text-[11px] sm:text-xs font-semibold' style={{ color: '#CBD5E1' }}>
                         {stat.label}
                       </div>
                     </div>
@@ -427,7 +480,7 @@ export default function VetLandingPage() {
                 className='rounded-2xl p-7 flex flex-col gap-4 transition-all hover:-translate-y-1'
                 style={{
                   backgroundColor: '#10111A',
-                  border: '1px solid rgba(255, 255, 255, 0.08)',
+                  border: '1px solid rgba(255, 255, 255, 0.09)',
                   boxShadow: '0 18px 44px -18px rgba(0, 0, 0, 0.7)'
                 }}
               >
@@ -443,7 +496,7 @@ export default function VetLandingPage() {
                 <h3 className='text-lg sm:text-xl font-bold text-white leading-snug'>
                   {card.title}
                 </h3>
-                <p className='text-sm sm:text-[15px] leading-relaxed' style={{ color: '#94A3B8' }}>
+                <p className='text-sm sm:text-[15px] leading-relaxed' style={{ color: '#CBD5E1' }}>
                   {card.description}
                 </p>
               </div>
@@ -479,7 +532,7 @@ export default function VetLandingPage() {
                 className='rounded-2xl p-7 flex flex-col gap-4 relative'
                 style={{
                   backgroundColor: '#10111A',
-                  border: '1px solid rgba(255, 255, 255, 0.08)'
+                  border: '1px solid rgba(255, 255, 255, 0.09)'
                 }}
               >
                 <div className='flex items-center justify-between gap-3'>
@@ -497,8 +550,8 @@ export default function VetLandingPage() {
                   <span
                     className='text-xs font-semibold px-3 py-1 rounded-full'
                     style={{
-                      backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                      color: '#94A3B8'
+                      backgroundColor: 'rgba(255, 255, 255, 0.06)',
+                      color: '#CBD5E1'
                     }}
                   >
                     {step.tag}
@@ -508,7 +561,7 @@ export default function VetLandingPage() {
                 <h3 className='text-lg sm:text-xl font-bold text-white leading-snug'>
                   {step.title}
                 </h3>
-                <p className='text-sm sm:text-[15px] leading-relaxed' style={{ color: '#94A3B8' }}>
+                <p className='text-sm sm:text-[15px] leading-relaxed' style={{ color: '#CBD5E1' }}>
                   {step.description}
                 </p>
               </div>
@@ -517,7 +570,7 @@ export default function VetLandingPage() {
         </section>
 
         {/* ================================================================
-            BLOQUE 4: CAJA DE OFERTA + DOBLE SALIDA
+            BLOQUE 4: CAJA DE OFERTA ($0 / 15 DÍAS) + GRILLA SIMÉTRICA 2x2 + DOBLE SALIDA
             ================================================================ */}
         <section id='piloto' className='max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24'>
           <div
@@ -528,7 +581,7 @@ export default function VetLandingPage() {
               boxShadow: '0 30px 90px -22px rgba(139, 92, 246, 0.42)'
             }}
           >
-            {/* Etiqueta flotante superior estilo tarjeta POPULAR de nodepath.cl */}
+            {/* Etiqueta flotante superior */}
             <div className='flex justify-center -mt-11 sm:-mt-16 mb-6'>
               <span
                 className='px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider'
@@ -557,25 +610,21 @@ export default function VetLandingPage() {
               </span>
             </div>
 
-            {/* Checklist del piloto */}
-            <div className='flex flex-wrap items-center justify-center gap-3 sm:gap-5 mb-9 text-sm font-medium' style={{ color: '#E2E8F0' }}>
-              {[
-                '15 días gratis',
-                '$0 · Sin tarjeta',
-                'Configuración incluida',
-                'Soporte directo por WhatsApp'
-              ].map((item, idx) => (
-                <span
+            {/* Grilla simétrica 2x2 sin redundancias */}
+            <div className='grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl mx-auto mb-9 text-left'>
+              {PILOT_BENEFITS.map((item, idx) => (
+                <div
                   key={idx}
-                  className='inline-flex items-center gap-2 px-3.5 py-2 rounded-xl'
+                  className='flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm font-semibold'
                   style={{
-                    backgroundColor: 'rgba(255, 255, 255, 0.04)',
-                    border: '1px solid rgba(255, 255, 255, 0.08)'
+                    backgroundColor: 'rgba(255, 255, 255, 0.045)',
+                    border: '1px solid rgba(255, 255, 255, 0.10)',
+                    color: '#E2E8F0'
                   }}
                 >
-                  <CheckIcon size={15} />
-                  {item}
-                </span>
+                  <CheckIcon size={16} />
+                  <span>{item}</span>
+                </div>
               ))}
             </div>
 
@@ -585,7 +634,7 @@ export default function VetLandingPage() {
                 href={WHATSAPP_URL}
                 target='_blank'
                 rel='noopener noreferrer'
-                className='w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-xl text-base sm:text-lg font-extrabold text-white transition-all hover:-translate-y-0.5'
+                className='w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-xl text-base sm:text-lg font-extrabold transition-all hover:-translate-y-0.5'
                 style={{
                   background: 'linear-gradient(135deg, #25D366 0%, #10B981 100%)',
                   color: '#041311',
@@ -597,11 +646,11 @@ export default function VetLandingPage() {
                 <span>Quiero que lo configuren gratis por mí</span>
               </a>
 
-              {/* Acción secundaria discreta: registro/login de os.getnodepath.com */}
+              {/* Acción secundaria discreta: directo a /marketing/sdr?nicho=veterinaria sin fugas */}
               <Link
-                href='/'
+                href='/marketing/sdr?nicho=veterinaria'
                 className='text-sm font-medium transition-colors hover:text-white underline-offset-4 hover:underline'
-                style={{ color: '#94A3B8', textDecoration: 'none' }}
+                style={{ color: '#CBD5E1', textDecoration: 'none' }}
               >
                 Prefiero crear mi cuenta y probar la plataforma por mi cuenta →
               </Link>
@@ -610,9 +659,9 @@ export default function VetLandingPage() {
         </section>
 
         {/* ================================================================
-            BLOQUE 5: 3 PREGUNTAS FRECUENTES RÁPIDAS
+            BLOQUE 5: 4 PREGUNTAS FRECUENTES RÁPIDAS
             ================================================================ */}
-        <section id='faq' className='max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-24'>
+        <section id='faq' className='max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-20 sm:pb-24'>
           <div className='text-center mb-10'>
             <span
               className='inline-block px-4 py-1.5 rounded-full text-xs font-bold tracking-widest uppercase mb-4'
@@ -639,8 +688,8 @@ export default function VetLandingPage() {
                   style={{
                     backgroundColor: '#10111A',
                     border: isOpen
-                      ? '1px solid rgba(139, 92, 246, 0.5)'
-                      : '1px solid rgba(255, 255, 255, 0.08)'
+                      ? '1px solid rgba(139, 92, 246, 0.55)'
+                      : '1px solid rgba(255, 255, 255, 0.09)'
                   }}
                 >
                   <button
@@ -674,39 +723,127 @@ export default function VetLandingPage() {
         </section>
       </main>
 
-      {/* Footer limpio estilo nodepath.cl */}
+      {/* Footer con padding de seguridad para no chocar con el botón flotante de WhatsApp */}
       <footer
         style={{
           position: 'relative',
           zIndex: 1,
           borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-          backgroundColor: 'rgba(7, 7, 14, 0.9)'
+          backgroundColor: 'rgba(7, 7, 14, 0.92)'
         }}
       >
-        <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col sm:flex-row items-center justify-between gap-4'>
+        <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-24 md:pb-12 pr-6 md:pr-24 flex flex-col sm:flex-row items-center justify-between gap-4'>
           <div className='flex items-center gap-3'>
             <NodepathLogo size={22} />
-            <span className='text-xs sm:text-sm' style={{ color: '#64748B' }}>
+            <span className='text-xs sm:text-sm' style={{ color: '#CBD5E1' }}>
               · Asistentes IA para Clínicas Veterinarias
             </span>
           </div>
 
-          <div className='flex flex-wrap items-center gap-5 text-xs sm:text-sm' style={{ color: '#94A3B8' }}>
-            <a href='https://nodepath.cl' target='_blank' rel='noopener noreferrer' style={{ color: 'inherit', textDecoration: 'none' }} className='hover:text-white'>
-              nodepath.cl
-            </a>
+          <div className='flex flex-wrap items-center justify-center gap-5 text-xs sm:text-sm' style={{ color: '#CBD5E1' }}>
             <Link href='/privacy' style={{ color: 'inherit', textDecoration: 'none' }} className='hover:text-white'>
               Privacidad
             </Link>
             <Link href='/terms' style={{ color: 'inherit', textDecoration: 'none' }} className='hover:text-white'>
               Términos
             </Link>
-            <Link href='/' style={{ color: 'inherit', textDecoration: 'none' }} className='hover:text-white'>
+            <Link href='/marketing/sdr?nicho=veterinaria' style={{ color: 'inherit', textDecoration: 'none' }} className='hover:text-white'>
               Iniciar sesión
             </Link>
           </div>
         </div>
       </footer>
+
+      {/* ================================================================
+          MODAL LIMPIO A PANTALLA CASI COMPLETA (VIDEO DESDE 0:00 CON SONIDO)
+          ================================================================ */}
+      {modalOpen && (
+        <div
+          role='dialog'
+          aria-modal='true'
+          aria-label='Video demostrativo Nodepath en pantalla grande'
+          onClick={closeFullModal}
+          className='fixed inset-0 flex items-center justify-center p-3 sm:p-6'
+          style={{
+            zIndex: 10000,
+            backgroundColor: 'rgba(4, 5, 11, 0.88)',
+            backdropFilter: 'blur(14px)',
+            WebkitBackdropFilter: 'blur(14px)'
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className='w-full max-w-6xl rounded-2xl overflow-hidden flex flex-col'
+            style={{
+              backgroundColor: '#0B0D18',
+              border: '1px solid rgba(255, 255, 255, 0.16)',
+              boxShadow: '0 32px 90px rgba(0, 0, 0, 0.85), 0 0 80px -20px rgba(139, 92, 246, 0.45)'
+            }}
+          >
+            {/* Cabecera del modal */}
+            <div
+              className='flex items-center justify-between gap-3 px-4 sm:px-5 py-3'
+              style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.10)' }}
+            >
+              <div className='flex items-center gap-2.5'>
+                <NodepathLogo size={20} />
+                <span className='hidden sm:inline text-xs font-semibold' style={{ color: '#CBD5E1' }}>
+                  Demo para Clínicas Veterinarias (34 seg)
+                </span>
+              </div>
+
+              <div className='flex items-center gap-2'>
+                <button
+                  type='button'
+                  onClick={toggleModalSound}
+                  className='px-3 py-1.5 rounded-full text-xs font-bold text-white cursor-pointer'
+                  style={{
+                    backgroundColor: modalSoundOn ? 'rgba(37, 211, 102, 0.22)' : 'rgba(255, 255, 255, 0.08)',
+                    border: modalSoundOn ? '1px solid rgba(37, 211, 102, 0.6)' : '1px solid rgba(255, 255, 255, 0.16)'
+                  }}
+                >
+                  {modalSoundOn ? '🔇 Silenciar' : '🔊 Activar sonido'}
+                </button>
+                <button
+                  type='button'
+                  onClick={() => modalIframeRef.current?.contentWindow?.postMessage({ type: 'RESTART' }, '*')}
+                  className='px-3 py-1.5 rounded-full text-xs font-bold text-white cursor-pointer'
+                  style={{
+                    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                    border: '1px solid rgba(255, 255, 255, 0.16)'
+                  }}
+                >
+                  ↺ Reiniciar
+                </button>
+                <button
+                  type='button'
+                  onClick={closeFullModal}
+                  aria-label='Cerrar video'
+                  className='w-8 h-8 rounded-full flex items-center justify-center text-lg font-bold text-white cursor-pointer'
+                  style={{
+                    backgroundColor: 'rgba(255, 255, 255, 0.10)',
+                    border: '1px solid rgba(255, 255, 255, 0.18)'
+                  }}
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+
+            {/* Video 16:9 grande */}
+            <div className='relative w-full' style={{ aspectRatio: '16 / 9', backgroundColor: '#070913' }}>
+              <iframe
+                key={modalKey}
+                ref={modalIframeRef}
+                src={modalIframeSrc}
+                title='Demo animada Nodepath en pantalla grande'
+                className='absolute inset-0 w-full h-full border-0'
+                allow='autoplay'
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -23,6 +23,7 @@ const outfit = Outfit({
 
 import GlobalParticles from '@components/GlobalParticles'
 import { NextAuthProvider } from '@/components/NextAuthProvider'
+import FloatingWhatsAppWidget from '@/components/FloatingWhatsAppWidget'
 import { Analytics } from '@vercel/analytics/next'
 
 export const metadata = {
@@ -43,33 +44,8 @@ const RootLayout = ({ children }) => {
           <div style={{ position: 'relative', zIndex: 1, width: '100%', display: 'flex', flexGrow: 1, flexDirection: 'column' }}>
             {children}
           </div>
-          {/* Floating WhatsApp Button with Tooltip */}
-          <div style={{ position: 'fixed', bottom: '24px', right: '24px', zIndex: 9999, display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div style={{ backgroundColor: '#fff', color: '#13111c', padding: '8px 16px', borderRadius: '20px', fontSize: '13px', fontWeight: 'bold', lineHeight: 1.3, maxWidth: 'calc(100vw - 120px)', boxShadow: '0 4px 15px rgba(0,0,0,0.2)' }}>
-              ¿Necesitas ayuda, una llamada o soporte? Escríbenos 👋
-            </div>
-            <a
-              href="https://wa.me/56954679270"
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{
-                width: '60px',
-                height: '60px',
-                backgroundColor: '#25D366',
-                color: 'white',
-                borderRadius: '50%',
-                display: 'flex',
-                justifyContent: 'center',
-                alignItems: 'center',
-                boxShadow: '0 10px 25px rgba(37, 211, 102, 0.5)',
-                textDecoration: 'none',
-                transition: 'transform 0.3s ease',
-              }}
-              aria-label="Contactar Soporte Nodepath"
-            >
-              <i className="ri-whatsapp-line" style={{ fontSize: '32px' }}></i>
-            </a>
-          </div>
+          {/* Floating WhatsApp Button (contraíble automáticamente para no tapar contenido/footer) */}
+          <FloatingWhatsAppWidget />
         </NextAuthProvider>
         <Analytics />
       </body>
