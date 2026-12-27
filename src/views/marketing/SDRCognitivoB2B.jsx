@@ -6988,7 +6988,7 @@ const SDRCognitivoB2B = () => {
       <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: 'transparent' }}>
         <ModernPaper sx={{ maxWidth: 450, textAlign: 'center' }}>
           <i className="ri-shield-flash-line" style={{ fontSize: '4rem', color: '#00fbff' }}></i>
-          <Typography variant="h4" sx={{ color: '#fff', fontWeight: 950, my: 4 }}>NODEPATH SALES 360</Typography>
+          <Typography variant="h4" sx={{ color: '#fff', fontWeight: 950, my: 4 }}>NODEPATH CONNECT</Typography>
           <TextField fullWidth type="password" label="PIN de Seguridad" value={passcode} onChange={(e) => setPasscode(e.target.value)} sx={{ mb: 4 }} InputProps={{ sx: { color: '#fff' } }} InputLabelProps={{ sx: { color: 'rgba(255,255,255,0.5)' } }} />
           <Button fullWidth variant="contained" onClick={() => passcode === securityPin && setIsAuthenticated(true)} sx={{ bgcolor: '#00fbff', color: '#000' }}>ENTRAR</Button>
         </ModernPaper>
@@ -7177,7 +7177,7 @@ const SDRCognitivoB2B = () => {
                     </Box>
                     <Typography variant="body2" sx={{ color: 'rgba(255, 255, 255, 0.8)', fontSize: '0.85rem', lineHeight: 1.4 }}>
                       {isGoogleUserSession
-                        ? 'Tu Nodepath Sales 360 no puede verificar disponibilidad en tiempo real ni agendar reuniones con enlace de Google Meet hasta que completes la vinculación de tu cuenta.'
+                        ? 'Tu Nodepath Connect no puede verificar disponibilidad en tiempo real ni agendar reuniones con enlace de Google Meet hasta que completes la vinculación de tu cuenta.'
                         : 'Has iniciado sesión con credenciales directas. Para habilitar que el agente agende reuniones automáticamente en Google Meet, vincula tu cuenta de Google Calendar.'}
                     </Typography>
                   </Box>
@@ -7279,7 +7279,7 @@ const SDRCognitivoB2B = () => {
                   }}>
                     <Box id="tour-header-title">
                       <Typography variant="h3" sx={{ fontWeight: 950, color: '#fff', mb: 0.5, fontSize: { xs: '1.75rem', sm: '2.1rem', md: '2.35rem' }, letterSpacing: '-0.5px' }}>
-                        NODEPATH SALES 360
+                        NODEPATH CONNECT
                       </Typography>
                       <Typography variant="caption" sx={{ color: '#00fbff', fontWeight: 800, letterSpacing: 1.2, display: 'block', fontSize: '0.85rem' }}>
                         {isVetMode ? 'ASISTENTE INTELIGENTE DE WHATSAPP Y AGENDA' : 'CENTRAL MULTI-NICHO: PROSPECCIÓN, CALIFICACIÓN Y CIERRE'}

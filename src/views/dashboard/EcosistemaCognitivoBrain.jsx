@@ -146,7 +146,7 @@ const NexusBrain = ({ realLeads = [], brainConfig }) => {
               suggestion: response.suggestion,
               category: response.category || (isIngesta ? 'INGESTA' : 'GENERAL'),
               findings: response.findings || [],
-              recommended_action: response.recommended_action || (isIngesta ? 'Optimizar Ingesta en Nodepath Sales 360' : null),
+              recommended_action: response.recommended_action || (isIngesta ? 'Optimizar Ingesta en Nodepath Connect' : null),
               target_tab: response.target_tab || 7,
               isIngestionAdvice: isIngesta,
               latency: Math.floor(Math.random() * 20 + 5) + 'ms'
@@ -371,7 +371,7 @@ const NexusBrain = ({ realLeads = [], brainConfig }) => {
         suggestion: response.suggestion === 'null' ? null : response.suggestion,
         category: response.category || (isIngesta ? 'INGESTA' : 'GENERAL'),
         findings: response.findings || [],
-        recommended_action: response.recommended_action || (isIngesta ? 'Optimizar Ingesta en Nodepath Sales 360' : null),
+        recommended_action: response.recommended_action || (isIngesta ? 'Optimizar Ingesta en Nodepath Connect' : null),
         target_tab: response.target_tab || 7,
         isIngestionAdvice: isIngesta
       }]);
@@ -1057,7 +1057,7 @@ const NexusBrain = ({ realLeads = [], brainConfig }) => {
                   }}
                 >
                   <i className="ri-settings-4-fill" style={{ marginRight: '8px', fontSize: '18px' }} />
-                  {selectedLog?.recommended_action || "Optimizar Ingesta en Nodepath Sales 360"}
+                  {selectedLog?.recommended_action || "Optimizar Ingesta en Nodepath Connect"}
                 </Button>
               </>
             )}

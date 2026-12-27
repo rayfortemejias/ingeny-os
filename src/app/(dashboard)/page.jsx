@@ -254,7 +254,7 @@ const DashboardAnalytics = () => {
               }}
             >
               <i className="ri-robot-2-line" style={{ marginRight: '8px', fontSize: '1.1rem' }}></i>
-              Nodepath Sales 360
+              Nodepath Connect
             </Button>
 
             <Button

@@ -162,7 +162,7 @@ const VerticalMenu = ({ scrollMenu }) => {
 
         <MenuSection label='Enterprise B2B'>
           <SubMenu label='Ventas & Marketing' icon={<i className='ri-advertisement-line' />} defaultOpen={pathname === '/' || pathname.includes('/marketing')}>
-            <MenuItem id='tour-cc-sidebar-sdr' href='/marketing/sdr' active={pathname === '/' || pathname === '/marketing/sdr'}>Nodepath Sales 360</MenuItem>
+            <MenuItem id='tour-cc-sidebar-sdr' href='/marketing/sdr' active={pathname === '/' || pathname === '/marketing/sdr'}>Nodepath Connect</MenuItem>
             <LockedMenuItem onUnlockRequest={handleUnlockRequest}>Ads-to-CRM Sync</LockedMenuItem>
             <LockedMenuItem onUnlockRequest={handleUnlockRequest}>Agente: Campañas Autónomas</LockedMenuItem>
             <LockedMenuItem onUnlockRequest={handleUnlockRequest}>Agente: Optimización SEO</LockedMenuItem>

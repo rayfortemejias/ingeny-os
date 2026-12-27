@@ -330,8 +330,8 @@ export default function GuidedTour({ run, setRun, setActiveTab, tourType = 'gene
       {
         element: '#tour-header-title',
         popover: {
-          title: '⚡ Nodepath Sales 360',
-          description: '¡Bienvenido a tu Nodepath Sales 360! Esta fuerza comercial autónoma 24/7 opera como un SDR Cognitivo de élite: atiende prospectos, consulta tus documentos oficiales, aplica calificación BANT y coordina reuniones de ventas en Google Calendar o transfiere a tus ejecutivos humanos.',
+          title: '⚡ Nodepath Connect',
+          description: '¡Bienvenido a tu Nodepath Connect! Esta fuerza comercial autónoma 24/7 opera como un SDR Cognitivo de élite: atiende prospectos, consulta tus documentos oficiales, aplica calificación BANT y coordina reuniones de ventas en Google Calendar o transfiere a tus ejecutivos humanos.',
           side: 'bottom',
           align: 'start'
         }
@@ -526,7 +526,7 @@ export default function GuidedTour({ run, setRun, setActiveTab, tourType = 'gene
         element: '#tour-whatsapp-status',
         popover: {
           title: '🎉 ¡Canal de WhatsApp Conectado y Activo!',
-          description: 'Tu Nodepath Sales 360 ya está en línea y escuchando activamente en este número. Este indicador en verde confirma que el agente responderá 24/7 a cada persona que escriba.',
+          description: 'Tu Nodepath Connect ya está en línea y escuchando activamente en este número. Este indicador en verde confirma que el agente responderá 24/7 a cada persona que escriba.',
           side: 'bottom',
           align: 'end'
         }
@@ -744,8 +744,8 @@ export default function GuidedTour({ run, setRun, setActiveTab, tourType = 'gene
       {
         element: '#tour-cc-sidebar-sdr',
         popover: {
-          title: '🚀 Suite de Agentes: Nodepath Sales 360',
-          description: 'Desde la barra lateral navegas entre tus soluciones empresariales. Haz clic en <strong>Nodepath Sales 360</strong> para gestionar tu SDR, ver el chat en vivo por WhatsApp, calibrar la ingesta de conocimiento y coordinar la transferencia a tus ejecutivos (KAMs).',
+          title: '🚀 Suite de Agentes: Nodepath Connect',
+          description: 'Desde la barra lateral navegas entre tus soluciones empresariales. Haz clic en <strong>Nodepath Connect</strong> para gestionar tu SDR, ver el chat en vivo por WhatsApp, calibrar la ingesta de conocimiento y coordinar la transferencia a tus ejecutivos (KAMs).',
           side: 'right',
           align: 'center'
         }
