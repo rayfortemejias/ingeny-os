@@ -1,21 +1,12 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 
 export default function FloatingWhatsAppWidget() {
-  const [showTooltip, setShowTooltip] = useState(true)
   const [isHovered, setIsHovered] = useState(false)
   const [dismissed, setDismissed] = useState(false)
 
-  // Mostrar tooltip brevemente 4 segundos al cargar y luego contraer automáticamente
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setShowTooltip(false)
-    }, 4000)
-    return () => clearTimeout(timer)
-  }, [])
-
-  const isTooltipVisible = (!dismissed && showTooltip) || isHovered
+  const isTooltipVisible = !dismissed || isHovered
 
   return (
     <div
@@ -56,7 +47,6 @@ export default function FloatingWhatsAppWidget() {
               e.preventDefault()
               e.stopPropagation()
               setDismissed(true)
-              setShowTooltip(false)
               setIsHovered(false)
             }}
             style={{
