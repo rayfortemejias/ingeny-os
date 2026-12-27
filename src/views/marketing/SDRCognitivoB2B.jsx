@@ -676,7 +676,7 @@ const SDRCognitivoB2B = () => {
       scheduleEnd: '19:30',
       businessHours: `Lunes a Sábado de 09:00 a 19:30 (${prev.scheduleTimezone || 'America/Santiago (GMT-3)'})`,
       niche:
-        'Tutores de mascotas (perros y gatos) que consultan por precios de consultas, vacunas, peluquería, ubicación, horarios y disponibilidad para agendar hora.',
+        'Clientes con mascotas (perros y gatos) que consultan por precios de consultas, vacunas, peluquería, ubicación, horarios y disponibilidad para agendar hora.',
       offer:
         'Atención veterinaria cercana y oportuna con agendamiento rápido por WhatsApp. Tono empático y claro. Antes de agendar siempre preguntar especie (perro o gato), edad y peso aproximado de la mascota. REGLA ESTRICTA DE URGENCIAS: Jamás emitir diagnósticos médicos ni recetar medicamentos; si el cliente describe síntomas graves o urgencias (sangrado, convulsiones, intoxicación, dificultad respiratoria o atropello), indicar de inmediato acudir a urgencias y derivar a nuestro equipo humano.',
       services:
@@ -8062,7 +8062,7 @@ const SDRCognitivoB2B = () => {
                         }}
                       >
                         <i className="ri-information-line" style={{ fontSize: '14px', color: isDescriptionOpen ? '#00fbff' : 'inherit' }}></i>
-                        <span>{isDescriptionOpen ? 'Ocultar descripción' : 'Descripción del agente'}</span>
+                        <span>{isDescriptionOpen ? 'Ocultar descripción' : 'Qué es Nodepath Connect'}</span>
                         <i className={isDescriptionOpen ? "ri-arrow-up-s-line" : "ri-arrow-down-s-line"} style={{ fontSize: '14px' }}></i>
                       </Button>
                     </Box>

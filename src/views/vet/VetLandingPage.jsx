@@ -25,7 +25,7 @@ const RELIEF_CARDS = [
   {
     title: 'Cero horas perdidas de noche o fines de semana',
     description:
-      'Agenda directo en tu Google Calendar 24/7 para que el tutor no se vaya con la clínica que contestó primero.',
+      'Agenda directo en tu Google Calendar 24/7 para que el cliente no se vaya con la clínica que contestó primero.',
     icon: (
       <svg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#EC4899' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
         <rect x='3' y='4' width='18' height='18' rx='2' ry='2' />
