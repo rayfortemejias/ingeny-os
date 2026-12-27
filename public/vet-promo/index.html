@@ -1635,12 +1635,12 @@
       s1Notif1: '"¿Valor vacuna séxtuple?"',
       s1Notif2: '"¿Hora para baño mañana?"',
       s1Notif3: '"Mi perro cojea, ¿tienen hora hoy?"',
-      s1Subtitle: "Los tutores te escriben a toda hora por WhatsApp.",
+      s1Subtitle: "Tus clientes te escriben a toda hora por WhatsApp.",
 
       // Escena 2 (5.0s – 11.5s)
       s2Clocks: ["21:15", "22:40", "Mañana 09:30"],
       s2Alert: "Sin respuesta · Paciente agendó en otra clínica",
-      s2Subtitle: "Entre consultas, recepción llena o fuera de horario... si tardas en responder, el cliente se va.",
+      s2Subtitle: "Entre consultas, recepción llena, o fuera de horario... si tardas en responder, el cliente se va.",
 
       // Escena 3 (11.5s – 23.0s)
       chatTutor1: "Hola, ¿cuánto sale la vacuna séxtuple para mi perro y tienen hora mañana?",
@@ -1651,7 +1651,7 @@
       calendarBlock: "✓ Mañana 11:00 · Vacuna Séxtuple (Perro 12 kg)",
       calendarSub: "Recordatorio automático enviado al tutor por WhatsApp",
       receptionBadge: "✓ Urgencias filtradas · Mismo número de WhatsApp",
-      s3Subtitle: "Con Nodepath, tu WhatsApp responde al instante, filtra consultas y agenda horas solo.",
+      s3Subtitle: "Ahora tu WhatsApp puede responder al instante, filtrar consultas y agendar horas solo.",
 
       // Escena 4 (23.0s – 29.0s)
       metric1Desc: "Atiende de noche, domingos y festivos",
@@ -1789,11 +1789,11 @@
     // Reproductor de voz en off sincronizado con cada subtítulo (MP3 neuronal en español)
     const VoicePlayer = (() => {
       const clips = {
-        v1: { src: "voice-s1.mp3", start: 0.15, end: 5.0 },
-        v2: { src: "voice-s2.mp3", start: 5.05, end: 11.5 },
-        v3: { src: "voice-s3.mp3", start: 11.75, end: 23.0 },
-        v4: { src: "voice-s4.mp3", start: 23.15, end: 29.0 },
-        v5: { src: "voice-s5.mp3", start: 29.0, end: 34.0 }
+        v1: { src: "voice-s1.mp3?v=2", start: 0.15, end: 5.0 },
+        v2: { src: "voice-s2.mp3?v=2", start: 5.05, end: 11.5 },
+        v3: { src: "voice-s3.mp3?v=2", start: 11.75, end: 23.0 },
+        v4: { src: "voice-s4.mp3?v=2", start: 23.15, end: 29.0 },
+        v5: { src: "voice-s5.mp3?v=2", start: 29.0, end: 34.0 }
       };
 
       const audios = {};

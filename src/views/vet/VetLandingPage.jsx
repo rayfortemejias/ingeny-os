@@ -446,7 +446,7 @@ export default function VetLandingPage() {
                         WebkitBackdropFilter: 'blur(12px)'
                       }}
                     >
-                      <span>⛶ Ver en grande</span>
+                      <span>⛶ Ampliar</span>
                     </button>
                   </div>
                 </div>
@@ -807,8 +807,10 @@ export default function VetLandingPage() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className='w-full max-w-6xl rounded-2xl overflow-hidden flex flex-col'
+            className='w-full rounded-2xl overflow-hidden flex flex-col'
             style={{
+              maxWidth: 'min(1120px, calc((100vh - 108px) * 16 / 9))',
+              maxHeight: 'calc(100vh - 28px)',
               backgroundColor: '#0B0D18',
               border: '1px solid rgba(255, 255, 255, 0.16)',
               boxShadow: '0 32px 90px rgba(0, 0, 0, 0.85), 0 0 80px -20px rgba(139, 92, 246, 0.45)'
