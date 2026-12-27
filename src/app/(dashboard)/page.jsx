@@ -107,7 +107,7 @@ const DashboardAnalytics = () => {
           console.error("Error fetching whatsapp status", e)
         }
 
-        if (config) {
+        if (config?.data) {
           setBrainConfig(config)
           
           // Logica para perfiles incompletos (falta ingesta de datos o vinculacion whatsapp)

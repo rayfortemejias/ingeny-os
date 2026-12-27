@@ -173,12 +173,20 @@ const NotificationsDropdown = () => {
       if (stored) {
         const parsed = JSON.parse(stored)
         if (Array.isArray(parsed) && parsed.length > 0) {
-          // Re-calcular tiempos relativos
-          const updated = parsed.map(n => ({
-            ...n,
-            time: n.timestamp ? formatRelativeTime(n.timestamp) : n.time
-          }))
-          setNotifications(updated)
+          // Limpiar alertas transitorias viejas de conexión y corregir íconos no disponibles
+          const cleaned = parsed
+            .filter(n => !/error al conectar con backend/i.test(n?.subtitle || ''))
+            .map(n => ({
+              ...n,
+              icon: n.icon === 'ri-alarm-warning-line' ? 'ri-alert-line' : n.icon,
+              time: n.timestamp ? formatRelativeTime(n.timestamp) : n.time
+            }))
+          setNotifications(cleaned)
+          if (cleaned.length !== parsed.length) {
+            try {
+              localStorage.setItem(`sdr_notifications_${companyId}`, JSON.stringify(cleaned))
+            } catch {}
+          }
         }
       }
     } catch (e) {
@@ -236,8 +244,21 @@ const NotificationsDropdown = () => {
     const fetchRealAlerts = async () => {
       try {
         const response = await getLeads('', companyId)
-        const leadsData = response?.data || response
-        if (!Array.isArray(leadsData)) return
+        const isValidResponse = response?.status === 'success' || Array.isArray(response) || Array.isArray(response?.data)
+        if (!isValidResponse) return
+        const leadsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+
+        // Si el backend respondió correctamente, eliminar cualquier alerta vieja de error de conexión
+        setNotifications(prev => {
+          const filtered = prev.filter(n => !/error al conectar con backend/i.test(n?.subtitle || ''))
+          if (filtered.length !== prev.length) {
+            try {
+              localStorage.setItem(`sdr_notifications_${companyId}`, JSON.stringify(filtered))
+            } catch {}
+            return filtered
+          }
+          return prev
+        })
 
         const currentLeads = leadsData.map(mapLeadFromDB)
         const previousLeads = previousLeadsRef.current
@@ -481,7 +502,8 @@ const NotificationsDropdown = () => {
         disablePortal
         placement='bottom-end'
         anchorEl={anchorRef.current}
-        className='min-is-[360px] max-is-[420px] !mbs-4 z-[9999]'
+        className='!mbs-4 z-[9999]'
+        sx={{ width: { xs: 'calc(100vw - 24px)', sm: '380px' }, maxWidth: '420px' }}
       >
         {({ TransitionProps, placement }) => (
           <Fade

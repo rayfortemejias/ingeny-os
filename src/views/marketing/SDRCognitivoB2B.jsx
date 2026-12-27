@@ -1313,7 +1313,7 @@ const SDRCognitivoB2B = () => {
         setAllLeads([])
       }
     } catch (err) {
-      if (!isPolling) addLog(`Error al conectar con backend: ${err.message}.`, 'alert')
+      if (!isPolling) addLog(`Conexión temporalmente lenta con backend (${err.message}). Reintentando en segundo plano.`, 'sys')
     } finally {
       if (!isPolling) setLeadsLoading(false)
     }
@@ -1795,7 +1795,7 @@ const SDRCognitivoB2B = () => {
     let title = 'Alerta del Sistema';
 
     if (type === 'success') { color = '#25D366'; icon = 'ri-checkbox-circle-line'; title = 'Operación Exitosa'; }
-    else if (type === 'warning' || type === 'alert') { color = '#f59e0b'; icon = 'ri-alarm-warning-line'; title = 'Atención Requerida'; }
+    else if (type === 'warning' || type === 'alert') { color = '#f59e0b'; icon = 'ri-alert-line'; title = 'Atención Requerida'; }
     else if (type === 'info') { color = '#00fbff'; icon = 'ri-information-line'; title = 'Información'; }
     else if (type === 'sys') { color = '#666cff'; icon = 'ri-settings-3-line'; title = 'Proceso de Sistema'; }
 

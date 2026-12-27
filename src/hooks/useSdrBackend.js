@@ -44,12 +44,12 @@ async function apiFetch(url, options = {}, timeoutMs = 10000) {
     return inFlightRequests.get(dedupKey)
   }
 
-  const controller = new AbortController()
-  const timeoutId = setTimeout(() => {
-    controller.abort()
-  }, timeoutMs)
+  const executeFetch = async () => {
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => {
+      controller.abort()
+    }, timeoutMs)
 
-  const fetchPromise = (async () => {
     try {
       const res = await fetch(url, {
         cache: 'no-store',
@@ -59,16 +59,37 @@ async function apiFetch(url, options = {}, timeoutMs = 10000) {
       })
       if (!res.ok) {
         const text = await res.text()
-        throw new Error(`API error ${res.status}: ${text}`)
+        const err = new Error(`API error ${res.status}: ${text}`)
+        err.status = res.status
+        throw err
       }
       return await res.json()
     } catch (err) {
       if (err.name === 'AbortError') {
-        throw new Error(`Timeout de conexión (${Math.round(timeoutMs / 1000)}s) hacia el backend`)
+        const timeoutErr = new Error(`Timeout de conexión (${Math.round(timeoutMs / 1000)}s) hacia el backend`)
+        timeoutErr.isTransient = true
+        throw timeoutErr
+      }
+      if (err instanceof TypeError || /failed to fetch|networkerror|load failed/i.test(err?.message || '')) {
+        err.isTransient = true
       }
       throw err
     } finally {
       clearTimeout(timeoutId)
+    }
+  }
+
+  const fetchPromise = (async () => {
+    try {
+      return await executeFetch()
+    } catch (err) {
+      const isRetryable = method === 'GET' && !options.signal?.aborted && (err?.isTransient || [502, 503, 504].includes(err?.status))
+      if (isRetryable) {
+        await new Promise(resolve => setTimeout(resolve, 1200))
+        return await executeFetch()
+      }
+      throw err
+    } finally {
       if (dedupKey) {
         inFlightRequests.delete(dedupKey)
       }
@@ -777,6 +798,7 @@ export async function getCalendarStatus(companyId, email) {
   try {
     let connected = false;
     let autoSchedule = false;
+    let autoKam = false;
     let userEmail = email || '';
 
     const [profileRes, configRes] = await Promise.allSettled([
