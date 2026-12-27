@@ -6988,7 +6988,47 @@ const SDRCognitivoB2B = () => {
       <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: 'transparent' }}>
         <ModernPaper sx={{ maxWidth: 450, textAlign: 'center' }}>
           <i className="ri-shield-flash-line" style={{ fontSize: '4rem', color: '#00fbff' }}></i>
-          <Typography variant="h4" sx={{ color: '#fff', fontWeight: 950, my: 4 }}>NODEPATH CONNECT</Typography>
+          <Box sx={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 1.5, my: 4 }}>
+            <Box
+              sx={{
+                width: 40,
+                height: 40,
+                borderRadius: '12px',
+                background: 'linear-gradient(135deg, rgba(0, 251, 255, 0.16) 0%, rgba(139, 92, 246, 0.24) 60%, rgba(16, 185, 129, 0.16) 100%)',
+                border: '1px solid rgba(0, 251, 255, 0.4)',
+                boxShadow: '0 8px 24px -6px rgba(0, 251, 255, 0.35)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0
+              }}
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2.5L2.5 7.25L12 12L21.5 7.25L12 2.5Z" stroke="#00fbff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M2.5 12L12 16.75L21.5 12" stroke="#38bdf8" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M2.5 16.75L12 21.5L21.5 16.75" stroke="#a78bfa" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </Box>
+            <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.9 }}>
+              <Typography component="span" sx={{ color: '#fff', fontWeight: 800, fontSize: '1.75rem', letterSpacing: '-0.04em', lineHeight: 1 }}>
+                nodepath
+              </Typography>
+              <Typography
+                component="span"
+                sx={{
+                  fontWeight: 900,
+                  fontSize: '1.75rem',
+                  letterSpacing: '-0.03em',
+                  lineHeight: 1,
+                  background: 'linear-gradient(135deg, #00fbff 0%, #38bdf8 48%, #a78bfa 100%)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent'
+                }}
+              >
+                Connect
+              </Typography>
+            </Box>
+          </Box>
           <TextField fullWidth type="password" label="PIN de Seguridad" value={passcode} onChange={(e) => setPasscode(e.target.value)} sx={{ mb: 4 }} InputProps={{ sx: { color: '#fff' } }} InputLabelProps={{ sx: { color: 'rgba(255,255,255,0.5)' } }} />
           <Button fullWidth variant="contained" onClick={() => passcode === securityPin && setIsAuthenticated(true)} sx={{ bgcolor: '#00fbff', color: '#000' }}>ENTRAR</Button>
         </ModernPaper>
@@ -7277,13 +7317,127 @@ const SDRCognitivoB2B = () => {
                     flexWrap: 'wrap',
                     gap: 2
                   }}>
-                    <Box id="tour-header-title">
-                      <Typography variant="h3" sx={{ fontWeight: 950, color: '#fff', mb: 0.5, fontSize: { xs: '1.75rem', sm: '2.1rem', md: '2.35rem' }, letterSpacing: '-0.5px' }}>
-                        NODEPATH CONNECT
-                      </Typography>
-                      <Typography variant="caption" sx={{ color: '#00fbff', fontWeight: 800, letterSpacing: 1.2, display: 'block', fontSize: '0.85rem' }}>
-                        {isVetMode ? 'ASISTENTE INTELIGENTE DE WHATSAPP Y AGENDA' : 'CENTRAL MULTI-NICHO: PROSPECCIÓN, CALIFICACIÓN Y CIERRE'}
-                      </Typography>
+                    <Box id="tour-header-title" sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 2 } }}>
+                      {/* Isotipo comercial de producto Nodepath Connect */}
+                      <Box
+                        sx={{
+                          position: 'relative',
+                          width: { xs: 44, sm: 52 },
+                          height: { xs: 44, sm: 52 },
+                          borderRadius: { xs: '13px', sm: '15px' },
+                          background: 'linear-gradient(145deg, rgba(0, 251, 255, 0.16) 0%, rgba(102, 108, 255, 0.24) 52%, rgba(16, 185, 129, 0.16) 100%)',
+                          border: '1px solid rgba(0, 251, 255, 0.42)',
+                          boxShadow: '0 10px 28px -8px rgba(0, 251, 255, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.22)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0
+                        }}
+                      >
+                        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                          <defs>
+                            <linearGradient id="npConnectGrad" x1="3" y1="3" x2="25" y2="25" gradientUnits="userSpaceOnUse">
+                              <stop offset="0%" stopColor="#00fbff" />
+                              <stop offset="55%" stopColor="#38bdf8" />
+                              <stop offset="100%" stopColor="#a78bfa" />
+                            </linearGradient>
+                          </defs>
+                          <path d="M14 3.5L3.5 8.75L14 14L24.5 8.75L14 3.5Z" fill="rgba(0, 251, 255, 0.16)" stroke="#00fbff" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+                          <path d="M3.5 14L14 19.25L24.5 14" stroke="url(#npConnectGrad)" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+                          <path d="M3.5 19.25L14 24.5L24.5 19.25" stroke="#a78bfa" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                        {/* Nodo de conexión en vivo */}
+                        <Box
+                          sx={{
+                            position: 'absolute',
+                            top: -3,
+                            right: -3,
+                            width: 11,
+                            height: 11,
+                            borderRadius: '50%',
+                            bgcolor: '#25D366',
+                            border: '2px solid #0b141a',
+                            boxShadow: '0 0 10px #25D366'
+                          }}
+                        />
+                      </Box>
+
+                      {/* Wordmark comercial + Descriptor */}
+                      <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: { xs: 0.75, sm: 1 } }}>
+                          <Typography
+                            variant="h3"
+                            component="h1"
+                            sx={{
+                              display: 'inline-flex',
+                              alignItems: 'baseline',
+                              gap: { xs: 0.7, sm: 0.9 },
+                              m: 0,
+                              lineHeight: 1.05,
+                              fontSize: { xs: '1.65rem', sm: '2.05rem', md: '2.3rem' }
+                            }}
+                          >
+                            <Box
+                              component="span"
+                              sx={{
+                                fontWeight: 800,
+                                color: '#f8fafc',
+                                letterSpacing: '-0.045em'
+                              }}
+                            >
+                              nodepath
+                            </Box>
+                            <Box
+                              component="span"
+                              sx={{
+                                fontWeight: 900,
+                                letterSpacing: '-0.03em',
+                                background: 'linear-gradient(135deg, #00fbff 0%, #38bdf8 48%, #a78bfa 100%)',
+                                WebkitBackgroundClip: 'text',
+                                WebkitTextFillColor: 'transparent',
+                                filter: 'drop-shadow(0 0 18px rgba(0, 251, 255, 0.25))'
+                              }}
+                            >
+                              Connect
+                            </Box>
+                          </Typography>
+                          <Box
+                            component="span"
+                            sx={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              px: 0.9,
+                              py: 0.25,
+                              borderRadius: '6px',
+                              fontSize: '0.65rem',
+                              fontWeight: 900,
+                              letterSpacing: '0.1em',
+                              textTransform: 'uppercase',
+                              color: '#00fbff',
+                              bgcolor: 'rgba(0, 251, 255, 0.1)',
+                              border: '1px solid rgba(0, 251, 255, 0.32)',
+                              lineHeight: 1.2,
+                              alignSelf: 'center'
+                            }}
+                          >
+                            AI
+                          </Box>
+                        </Box>
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            color: 'rgba(186, 230, 253, 0.85)',
+                            fontWeight: 700,
+                            letterSpacing: '0.12em',
+                            display: 'block',
+                            mt: 0.55,
+                            fontSize: { xs: '0.68rem', sm: '0.78rem' },
+                            textTransform: 'uppercase'
+                          }}
+                        >
+                          {isVetMode ? 'Asistente Inteligente de WhatsApp y Agenda' : 'Central Multi-Nicho: Prospección, Calificación y Cierre'}
+                        </Typography>
+                      </Box>
                     </Box>
 
                     {/* Botones Informativos */}
