@@ -1742,6 +1742,7 @@
 
       return {
         isEnabled: () => enabled,
+        getContext: () => ensureCtx(),
         unlock: () => {
           if (enabled) ensureCtx();
         },
@@ -1876,7 +1877,147 @@
             syncToCurrentTime(t);
           }
         },
-        isBlocked: () => autoplayBlocked
+        isBlocked: () => autoplayBlocked,
+        isSpeaking: () => Boolean(activeAudio && !activeAudio.paused && !activeAudio.ended)
+      };
+    })();
+
+    /**
+     * ========================================================================
+     * 3B. MÚSICA AMBIENTAL GENERATIVA ALINEADA A CADA ESCENA (APPLE/SPOKI VIBE)
+     * ========================================================================
+     * Progresión armónica dinámica según el segundo exacto del video, con
+     * "ducking" automático (baja suavemente cuando habla la voz en off).
+     */
+    const AmbientMusic = (() => {
+      let masterGain = null;
+      let padFilter = null;
+      let lastChordStep = -1;
+      let lastArpStep = -1;
+
+      // Acordes por escena (frecuencias en Hz)
+      const CHORDS = {
+        s1a: [174.61, 220.0, 261.63, 329.63], // Fmaj7 (cálido, abierto)
+        s1b: [130.81, 196.0, 246.94, 329.63], // Cmaj7
+        s2a: [146.83, 220.0, 261.63, 329.63], // Dm9 (tensión sutil)
+        s2b: [110.0,  164.81, 220.0, 261.63], // Am7
+        s3a: [130.81, 196.0, 246.94, 329.63], // Cmaj7 (solución luminosa)
+        s3b: [196.0,  246.94, 293.66, 329.63], // G6
+        s3c: [110.0,  196.0, 246.94, 329.63], // Am9
+        s3d: [174.61, 220.0, 261.63, 329.63], // Fmaj7
+        s5:  [130.81, 196.0, 261.63, 293.66, 329.63] // Cmaj9 (cierre limpio)
+      };
+
+      const ensureBus = () => {
+        const ctx = SoundFX.getContext();
+        if (!ctx || ctx.state !== "running") return null;
+        if (!masterGain) {
+          padFilter = ctx.createBiquadFilter();
+          padFilter.type = "lowpass";
+          padFilter.frequency.value = 1100;
+          padFilter.Q.value = 0.7;
+
+          masterGain = ctx.createGain();
+          masterGain.gain.value = 0.0001;
+
+          padFilter.connect(masterGain);
+          masterGain.connect(ctx.destination);
+        }
+        return { ctx, padFilter, masterGain };
+      };
+
+      const getChordForTime = (t) => {
+        if (t < 2.5) return { key: 0, notes: CHORDS.s1a, cutoff: 950, arp: false };
+        if (t < 5.0) return { key: 1, notes: CHORDS.s1b, cutoff: 1050, arp: false };
+        if (t < 8.2) return { key: 2, notes: CHORDS.s2a, cutoff: 580, arp: false };
+        if (t < 11.5) return { key: 3, notes: CHORDS.s2b, cutoff: 520, arp: false };
+        if (t < 14.4) return { key: 4, notes: CHORDS.s3a, cutoff: 1550, arp: true };
+        if (t < 17.3) return { key: 5, notes: CHORDS.s3b, cutoff: 1650, arp: true };
+        if (t < 20.2) return { key: 6, notes: CHORDS.s3c, cutoff: 1600, arp: true };
+        if (t < 23.0) return { key: 7, notes: CHORDS.s3d, cutoff: 1700, arp: true };
+        if (t < 26.0) return { key: 8, notes: CHORDS.s3d, cutoff: 1650, arp: true };
+        if (t < 29.0) return { key: 9, notes: CHORDS.s3b, cutoff: 1750, arp: true };
+        return { key: 10, notes: CHORDS.s5, cutoff: 1400, arp: false };
+      };
+
+      const triggerPad = (ctx, notes, dur = 3.1) => {
+        const now = ctx.currentTime;
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = idx === 0 ? "sine" : "triangle";
+          osc.frequency.setValueAtTime(freq, now);
+          osc.detune.setValueAtTime((idx % 2 === 0 ? 1 : -1) * 4, now);
+
+          const peak = idx === 0 ? 0.16 : 0.075;
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(peak, now + 0.55);
+          g.gain.setValueAtTime(peak * 0.85, now + dur - 0.8);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+          osc.connect(g);
+          g.connect(padFilter);
+          osc.start(now);
+          osc.stop(now + dur + 0.05);
+        });
+      };
+
+      const triggerPluck = (ctx, freq) => {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq * 2, now);
+
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.exponentialRampToValueAtTime(0.055, now + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+
+        osc.connect(g);
+        g.connect(padFilter);
+        osc.start(now);
+        osc.stop(now + 0.45);
+      };
+
+      return {
+        update: (t, playing) => {
+          const bus = ensureBus();
+          if (!bus) return;
+          const { ctx } = bus;
+          const now = ctx.currentTime;
+
+          if (!playing || !SoundFX.isEnabled()) {
+            masterGain.gain.setTargetAtTime(0.0001, now, 0.08);
+            return;
+          }
+
+          // Fade-out suave al final del loop (33.0s – 34.0s) + ducking cuando habla la voz
+          const outroFade = t > 33.0 ? Math.max(0, 1 - (t - 33.0)) : 1;
+          const targetVol = (VoicePlayer.isSpeaking() ? 0.14 : 0.24) * outroFade;
+          masterGain.gain.setTargetAtTime(Math.max(0.0001, targetVol), now, 0.14);
+
+          const stageInfo = getChordForTime(t);
+          padFilter.frequency.setTargetAtTime(stageInfo.cutoff, now, 0.25);
+
+          if (stageInfo.key !== lastChordStep) {
+            lastChordStep = stageInfo.key;
+            triggerPad(ctx, stageInfo.notes, stageInfo.key === 10 ? 4.8 : 3.2);
+          }
+
+          // Arpegio cristalino sutil durante la solución y métricas (Escenas 3 y 4)
+          if (stageInfo.arp) {
+            const arpStep = Math.floor(t * 2.8);
+            if (arpStep !== lastArpStep) {
+              lastArpStep = arpStep;
+              const note = stageInfo.notes[arpStep % stageInfo.notes.length];
+              triggerPluck(ctx, note);
+            }
+          }
+        },
+        reset: () => {
+          lastChordStep = -1;
+          lastArpStep = -1;
+        }
       };
     })();
 
@@ -2355,11 +2496,14 @@
           currentTime = 0;
           firedCues.clear();
           VoicePlayer.stopAll();
+          AmbientMusic.reset();
         } else {
           triggerAudioCues(prevT, currentTime);
         }
         renderAt(currentTime);
       }
+
+      AmbientMusic.update(currentTime, isPlaying);
 
       rafId = requestAnimationFrame(tick);
     }
@@ -2381,6 +2525,7 @@
       lastTimestamp = null;
       firedCues.clear();
       VoicePlayer.stopAll();
+      AmbientMusic.reset();
       renderAt(0);
       if (!isPlaying) setPlaying(true);
     }
@@ -2390,6 +2535,7 @@
       lastTimestamp = null;
       firedCues.clear();
       VoicePlayer.stopAll();
+      AmbientMusic.reset();
       for (const cue of SFX_CUES) {
         if (cue.t < currentTime) firedCues.add(cue.id);
       }
