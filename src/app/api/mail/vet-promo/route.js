@@ -23,7 +23,7 @@ function buildVetPromoEmail({ clinicaName = '' } = {}) {
   const text = [
     greeting,
     '',
-    'Soy Raymond Forte, de Nodepath (Ingeny Labs).',
+    'Soy Raymond Forte, de Nodepath.',
     '',
     'Entre consultas, recepción llena o fuera de horario, cada minuto sin responder en WhatsApp hace que el cliente termine agendando en otra clínica.',
     '',
@@ -41,7 +41,7 @@ function buildVetPromoEmail({ clinicaName = '' } = {}) {
     '',
     'Un abrazo,',
     'Raymond Forte',
-    'Dirección Comercial · Nodepath / Ingeny Labs',
+    'Dirección Comercial · Nodepath',
     'raymond.forte@ingenylabs.com · https://os.getnodepath.com/vet'
   ].join('\n')
 
@@ -77,7 +77,7 @@ function buildVetPromoEmail({ clinicaName = '' } = {}) {
             <td style="height:4px; background:linear-gradient(90deg, #7C3AED 0%, #EC4899 55%, #16A34A 100%); font-size:0; line-height:0;">&nbsp;</td>
           </tr>
 
-          <!-- Cabecera clara con relación Nodepath / Ingeny Labs -->
+          <!-- Cabecera clara -->
           <tr>
             <td class="email-pad" style="padding:24px 32px 16px 32px; border-bottom:1px solid #F1F5F9;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
@@ -86,7 +86,6 @@ function buildVetPromoEmail({ clinicaName = '' } = {}) {
                     <a href="${landingUrl}" target="_blank" style="text-decoration:none; color:#0F172A; font-size:21px; font-weight:800; letter-spacing:-0.5px;">
                       <span style="color:#7C3AED;">&#9670;</span> nodepath
                     </a>
-                    <span style="font-size:12px; color:#64748B; font-weight:500; padding-left:6px;">por Ingeny Labs</span>
                   </td>
                   <td align="right" class="brand-meta" style="vertical-align:middle;">
                     <span style="display:inline-block; background-color:#F5F3FF; border:1px solid #DDD6FE; color:#6D28D9; font-size:11px; font-weight:700; padding:4px 10px; border-radius:999px;">
@@ -109,7 +108,7 @@ function buildVetPromoEmail({ clinicaName = '' } = {}) {
                 Entre consultas, recepción llena o fuera de horario, cada minuto sin responder hace que el cliente termine agendando en otra clínica.
               </p>
               <p style="margin:0; font-size:15px; line-height:1.6; color:#475569;">
-                En <strong style="color:#0F172A;">Nodepath</strong> (la plataforma de IA de <strong style="color:#0F172A;">Ingeny Labs</strong>) conectamos tu mismo WhatsApp por QR para responder precios, entender audios y agendar directo en tu Google Calendar.
+                En <strong style="color:#0F172A;">Nodepath</strong> conectamos tu mismo WhatsApp por QR para responder precios, entender audios y agendar directo en tu Google Calendar.
               </p>
             </td>
           </tr>
@@ -183,7 +182,7 @@ function buildVetPromoEmail({ clinicaName = '' } = {}) {
                   <td style="padding-top:14px;">
                     <div style="font-size:15px; font-weight:800; color:#0F172A; line-height:1.3;">Raymond Forte</div>
                     <div style="font-size:13px; font-weight:600; color:#6D28D9; line-height:1.4; margin-top:2px;">
-                      Dirección Comercial &middot; Nodepath / Ingeny Labs
+                      Dirección Comercial &middot; Nodepath
                     </div>
                     <div style="font-size:12px; color:#64748B; line-height:1.5; margin-top:4px;">
                       <a href="mailto:raymond.forte@ingenylabs.com" style="color:#475569; text-decoration:none;">raymond.forte@ingenylabs.com</a>
@@ -253,7 +252,7 @@ export async function POST(request) {
     const { subject, text, html, landingUrl } = buildVetPromoEmail({ clinicaName })
 
     const info = await transporter.sendMail({
-      from: `"Raymond Forte · Nodepath (Ingeny Labs)" <${from}>`,
+      from: `"Raymond Forte · Nodepath" <${from}>`,
       to,
       subject,
       text,
