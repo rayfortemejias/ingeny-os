@@ -644,6 +644,53 @@ const SDRCognitivoB2B = () => {
   const hasRegisteredKams = Boolean(kamsList && kamsList.length > 0)
 
   const [brainSetupStep, setBrainSetupStep] = useState(1)
+  const [isVetMode, setIsVetMode] = useState(false)
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const urlNicho = (new URLSearchParams(window.location.search).get('nicho') || '').toLowerCase().trim()
+    if (urlNicho === 'vet' || urlNicho === 'veterinaria') {
+      localStorage.setItem('nodepath_nicho', 'vet')
+      setIsVetMode(true)
+    } else if (urlNicho) {
+      localStorage.removeItem('nodepath_nicho')
+      setIsVetMode(false)
+    } else {
+      setIsVetMode(localStorage.getItem('nodepath_nicho') === 'vet')
+    }
+  }, [])
+
+  const vetHelpWhatsAppUrl =
+    'https://wa.me/56954679270?text=' +
+    encodeURIComponent(
+      'Hola Raymond, estoy en Nodepath y prefiero que me ayuden a dejar mi asistente configurado y conectado en 15 minutos sin costo'
+    )
+
+  const applyVetTemplate = () => {
+    setBrainData(prev => ({
+      ...prev,
+      industry: 'Clínicas Veterinarias (y Hospitales Veterinarios 24/7)',
+      useCase: prev.useCase || 'Agendamiento de citas y atención al cliente por WhatsApp',
+      scheduleDays: ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'],
+      scheduleStart: '09:00',
+      scheduleEnd: '19:30',
+      businessHours: `Lunes a Sábado de 09:00 a 19:30 (${prev.scheduleTimezone || 'America/Santiago (GMT-3)'})`,
+      niche:
+        'Tutores de mascotas (perros y gatos) que consultan por precios de consultas, vacunas, peluquería, ubicación, horarios y disponibilidad para agendar hora.',
+      offer:
+        'Atención veterinaria cercana y oportuna con agendamiento rápido por WhatsApp. Tono empático y claro. Antes de agendar siempre preguntar especie (perro o gato), edad y peso aproximado de la mascota. REGLA ESTRICTA DE URGENCIAS: Jamás emitir diagnósticos médicos ni recetar medicamentos; si el cliente describe síntomas graves o urgencias (sangrado, convulsiones, intoxicación, dificultad respiratoria o atropello), indicar de inmediato acudir a urgencias y derivar a nuestro equipo humano.',
+      services:
+        '1. Consulta general veterinaria ($25.000)\n2. Vacuna séxtuple / óctuple perros ($22.000, incluye revisión general)\n3. Vacuna triple felina y antirrábica ($20.000)\n4. Baño y peluquería canina/felina (valor según peso y tipo de pelaje)\n5. Desparasitación interna y externa\n6. Control sano y microchip',
+      fallbackMessageEnabled: true,
+      fallbackMessage:
+        'Entiendo tu consulta. Si se trata de una urgencia médica con tu mascota, por favor llámanos o acércate de inmediato a la clínica; ya avisé a nuestro equipo veterinario para que te responda a la brevedad.'
+    }))
+    setSnackbar({
+      open: true,
+      msg: '🐾 Plantilla base de Veterinaria cargada. Revisa y edita los valores, horarios y reglas a tu gusto.',
+      severity: 'success'
+    })
+  }
 
   const [brainData, setBrainData] = useState({
     fullName: '', email: '', website: '', businessName: '', agentName: '', useGenericAgentName: false, noWebsite: false, securityPin: '',
@@ -848,46 +895,9 @@ const SDRCognitivoB2B = () => {
       return false;
     };
 
-    const tryStartTour = () => {
-      if (autoTourTriggeredRef.current) return;
-      const hasSeenTour = localStorage.getItem('sdrTourSeen');
-
-      // Auto-start if never seen OR if the user is completely new (niche empty)
-      if (!hasSeenTour || !brainData.niche) {
-        if (hasAnyActiveModal()) {
-          return; // A modal is currently open on screen, do not initiate tour
-        }
-        autoTourTriggeredRef.current = true;
-        setTimeout(() => {
-          if (!hasAnyActiveModal()) {
-            setRunTour(true);
-          } else {
-            autoTourTriggeredRef.current = false;
-          }
-        }, 800);
-      }
-    };
-
-    tryStartTour();
-
-    const handleModalClosed = () => {
-      tryStartTour();
-    };
-
-    window.addEventListener('nodepath:modal-closed', handleModalClosed);
-
-    let observer = null;
-    if (typeof document !== 'undefined') {
-      observer = new MutationObserver(() => {
-        tryStartTour();
-      });
-      observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'aria-hidden'] });
-    }
-
-    return () => {
-      window.removeEventListener('nodepath:modal-closed', handleModalClosed);
-      if (observer) observer.disconnect();
-    };
+    // Desactivado el disparo automático del modal "Paso 1 de 12" en el primer ingreso.
+    // El recorrido permanece siempre disponible haciendo clic en "Tours Guiados".
+    return undefined
   }, [
     isInitialLoading,
     brainData.niche,
@@ -1991,7 +2001,34 @@ const SDRCognitivoB2B = () => {
           <Box id="tour-config-form-step">
             {brainSetupStep === 1 && (
               <Box sx={{ animation: `${fadeIn} 0.3s` }}>
-                <Typography variant="h5" sx={{ fontWeight: 900, background: 'linear-gradient(to right, #ffffff, #a5b4fc)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', mb: 4, letterSpacing: '-0.5px' }}>Información de Contacto</Typography>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, flexDirection: { xs: 'column', sm: 'row' }, gap: 2, mb: 4 }}>
+                  <Typography variant="h5" sx={{ fontWeight: 900, background: 'linear-gradient(to right, #ffffff, #a5b4fc)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', letterSpacing: '-0.5px' }}>
+                    {isVetMode ? 'Datos de tu Clínica Veterinaria' : 'Información de Contacto'}
+                  </Typography>
+                  {(isVetMode || (brainData.industry || '').toLowerCase().includes('veterin')) && (
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      onClick={applyVetTemplate}
+                      sx={{
+                        borderColor: 'rgba(37, 211, 102, 0.55)',
+                        bgcolor: 'rgba(37, 211, 102, 0.10)',
+                        color: '#4ADE80',
+                        fontWeight: 800,
+                        textTransform: 'none',
+                        borderRadius: '12px',
+                        px: 2.2,
+                        py: 0.9,
+                        '&:hover': {
+                          bgcolor: 'rgba(37, 211, 102, 0.2)',
+                          borderColor: '#25D366'
+                        }
+                      }}
+                    >
+                      🐾 Cargar plantilla base para Veterinaria
+                    </Button>
+                  )}
+                </Box>
                 <Grid container spacing={3}>
                   <Grid item xs={12} md={6}>
                     <TextField fullWidth label="Nombre Completo *" value={brainData.fullName} onChange={e => setBrainData({ ...brainData, fullName: e.target.value })} InputProps={{ sx: { color: '#fff', bgcolor: 'rgba(255,255,255,0.03)', borderRadius: '12px', transition: 'all 0.3s ease', '& fieldset': { borderColor: 'rgba(255,255,255,0.1)' }, '&:hover fieldset': { borderColor: 'rgba(0,251,255,0.5) !important' }, '&.Mui-focused': { bgcolor: 'rgba(0,251,255,0.05)' }, '&.Mui-focused fieldset': { borderColor: '#00fbff !important', borderWidth: '2px' } } }} InputLabelProps={{ sx: { color: 'rgba(255,255,255,0.5)' } }} />
@@ -3713,13 +3750,80 @@ const SDRCognitivoB2B = () => {
 
     return (
       <Box sx={{ animation: `${fadeIn} 0.5s` }}>
+        {/* Banner de rescate amigable cuando el WhatsApp aún no está conectado */}
+        {!isWhatsappConnected && !isExecutive && tourType !== 'leads' && (
+          <Box
+            sx={{
+              mb: 3.5,
+              p: { xs: 2.2, sm: 2.5 },
+              borderRadius: '16px',
+              background: 'linear-gradient(135deg, rgba(37, 211, 102, 0.12) 0%, rgba(139, 92, 246, 0.12) 100%)',
+              border: '1px solid rgba(37, 211, 102, 0.38)',
+              display: 'flex',
+              flexDirection: { xs: 'column', md: 'row' },
+              alignItems: { xs: 'stretch', md: 'center' },
+              justifyContent: 'space-between',
+              gap: 2
+            }}
+          >
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+              <Box
+                sx={{
+                  width: 38,
+                  height: 38,
+                  minWidth: 38,
+                  borderRadius: '12px',
+                  bgcolor: 'rgba(37, 211, 102, 0.18)',
+                  border: '1px solid rgba(37, 211, 102, 0.45)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#4ADE80'
+                }}
+              >
+                <i className="ri-whatsapp-line" style={{ fontSize: '1.35rem' }}></i>
+              </Box>
+              <Typography variant="body2" sx={{ color: '#F8FAFC', fontWeight: 700, fontSize: { xs: '0.88rem', sm: '0.95rem' }, lineHeight: 1.4 }}>
+                ¿Prefieres que dejemos tu asistente configurado y conectado en 15 minutos sin costo?
+              </Typography>
+            </Box>
+            <Button
+              component="a"
+              href={vetHelpWhatsAppUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="contained"
+              size="small"
+              sx={{
+                bgcolor: '#25D366',
+                color: '#041311',
+                fontWeight: 900,
+                textTransform: 'none',
+                borderRadius: '12px',
+                px: 2.5,
+                py: 1.1,
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
+                boxShadow: '0 8px 24px -6px rgba(37, 211, 102, 0.55)',
+                '&:hover': {
+                  bgcolor: '#34D399',
+                  transform: 'translateY(-1px)'
+                }
+              }}
+            >
+              <i className="ri-whatsapp-line" style={{ marginRight: '8px', fontSize: '1.1rem' }}></i>
+              Pedir ayuda por WhatsApp
+            </Button>
+          </Box>
+        )}
+
         <Typography variant="h5" sx={{ color: '#00fbff', fontWeight: 900, mb: 4 }}>
           {isWhatsappConnected ? `Fase 1: Selección (${allLeads.filter(l => l.status !== 'DESCARTADO' && l.status !== 'EN SEGUIMIENTO' && l.status !== 'CERRADO').length} Leads Activos)` : 'Fase 1: Preparación del Agente'}
         </Typography>
         {!isWhatsappConnected && tourType !== 'leads' ? (
-          <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4, mb: 8, px: 2 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4, mb: 8, px: { xs: 0.5, sm: 2 } }}>
             <Grid container spacing={4} sx={{ maxWidth: 1200 }} justifyContent="center" alignItems="stretch">
-              <Grid item xs={12} md={4}>
+              <Grid item xs={12} md={4} sx={{ order: 1 }}>
                 <NeuralCard id="tour-card-ingesta" className="tour-step-1" sx={{
                   p: 4,
                   border: isConfigComplete ? '1px solid #00fbff' : '1px dashed #00fbff',
@@ -3740,29 +3844,52 @@ const SDRCognitivoB2B = () => {
                   )}
                   <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mb: 1, mt: 3, position: 'relative', zIndex: 2 }}>
                     <i className="ri-lightbulb-flash-line" style={{ fontSize: '3.5rem', color: '#00fbff', marginBottom: '8px' }}></i>
-                    <Typography variant="h6" sx={{ color: '#00fbff', fontWeight: 900, mb: 1.5, letterSpacing: 1, textTransform: 'uppercase' }}>1. Configuración de datos</Typography>
+                    <Typography variant="h6" sx={{ color: '#00fbff', fontWeight: 900, mb: 1.5, letterSpacing: 1, textTransform: 'uppercase' }}>
+                      {isVetMode ? '1. Datos de tu Clínica' : '1. Configuración de datos'}
+                    </Typography>
                     <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.8)', lineHeight: 1.6, px: 1 }}>
-                      {isConfigComplete ? 'Entrenamiento completado. La IA está lista para prospectar, debatir objeciones y calificar a tus leads automáticamente.' : 'Configuración obligatoria. Pre-entrena al agente con la información y contexto de tu empresa, tu oferta y las reglas para perfilar prospectos.'}
+                      {isVetMode
+                        ? (isConfigComplete ? 'Datos cargados. Tu asistente ya conoce horarios, precios y reglas de tu clínica para atender y agendar.' : 'Carga horarios, servicios y valores de tu clínica (o usa nuestra plantilla veterinaria editable en 1 clic).')
+                        : (isConfigComplete ? 'Entrenamiento completado. La IA está lista para prospectar, debatir objeciones y calificar a tus leads automáticamente.' : 'Configuración obligatoria. Pre-entrena al agente con la información y contexto de tu empresa, tu oferta y las reglas para perfilar prospectos.')}
                     </Typography>
                   </Box>
 
                   <Box sx={{ width: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center', my: 2, flex: 1, position: 'relative', zIndex: 2 }}>
-                    <Box sx={{ bgcolor: 'rgba(0,251,255,0.04)', borderRadius: '12px', p: 2.5, border: '1px solid rgba(0,251,255,0.15)' }}>
-                      <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.95)', display: 'flex', alignItems: 'center', mb: 1.8, fontWeight: 500 }}>
-                        <i className="ri-checkbox-circle-line" style={{ color: '#00fbff', marginRight: '10px', fontSize: '1.2rem' }}></i> Perfilado de ICP y Segmentación
-                      </Typography>
-                      <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.95)', display: 'flex', alignItems: 'center', mb: 1.8, fontWeight: 500 }}>
-                        <i className="ri-checkbox-circle-line" style={{ color: '#00fbff', marginRight: '10px', fontSize: '1.2rem' }}></i> Calificación automática BANT
-                      </Typography>
-                      <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.95)', display: 'flex', alignItems: 'center', mb: 1.8, fontWeight: 500 }}>
-                        <i className="ri-checkbox-circle-line" style={{ color: '#00fbff', marginRight: '10px', fontSize: '1.2rem' }}></i> Ingesta de Documentos RAG
-                      </Typography>
-                      <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.95)', display: 'flex', alignItems: 'center', mb: 1.8, fontWeight: 500 }}>
-                        <i className="ri-checkbox-circle-line" style={{ color: '#00fbff', marginRight: '10px', fontSize: '1.2rem' }}></i> Tono de voz hiper-personalizado
-                      </Typography>
-                      <Typography variant="body2" sx={{ color: '#10b981', display: 'flex', alignItems: 'center', fontWeight: 700 }}>
-                        <i className="ri-shield-check-line" style={{ color: '#10b981', marginRight: '10px', fontSize: '1.2rem' }}></i> Zero Data Retention & Anti-Injection
-                      </Typography>
+                    <Box sx={{ bgcolor: 'rgba(0,251,255,0.04)', borderRadius: '12px', p: 2.5, border: '1px solid rgba(0,251,255,0.15)', textAlign: 'left' }}>
+                      {isVetMode ? (
+                        <>
+                          <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.95)', display: 'flex', alignItems: 'center', mb: 1.8, fontWeight: 500 }}>
+                            <i className="ri-checkbox-circle-line" style={{ color: '#00fbff', marginRight: '10px', fontSize: '1.2rem' }}></i> Horarios y ubicación
+                          </Typography>
+                          <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.95)', display: 'flex', alignItems: 'center', mb: 1.8, fontWeight: 500 }}>
+                            <i className="ri-checkbox-circle-line" style={{ color: '#00fbff', marginRight: '10px', fontSize: '1.2rem' }}></i> Servicios y precios (web o PDF)
+                          </Typography>
+                          <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.95)', display: 'flex', alignItems: 'center', mb: 1.8, fontWeight: 500 }}>
+                            <i className="ri-checkbox-circle-line" style={{ color: '#00fbff', marginRight: '10px', fontSize: '1.2rem' }}></i> Reglas de tu servicio
+                          </Typography>
+                          <Typography variant="body2" sx={{ color: '#10b981', display: 'flex', alignItems: 'center', fontWeight: 700 }}>
+                            <i className="ri-shield-check-line" style={{ color: '#10b981', marginRight: '10px', fontSize: '1.2rem' }}></i> Privacidad garantizada (Zero Data Retention)
+                          </Typography>
+                        </>
+                      ) : (
+                        <>
+                          <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.95)', display: 'flex', alignItems: 'center', mb: 1.8, fontWeight: 500 }}>
+                            <i className="ri-checkbox-circle-line" style={{ color: '#00fbff', marginRight: '10px', fontSize: '1.2rem' }}></i> Perfilado de ICP y Segmentación
+                          </Typography>
+                          <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.95)', display: 'flex', alignItems: 'center', mb: 1.8, fontWeight: 500 }}>
+                            <i className="ri-checkbox-circle-line" style={{ color: '#00fbff', marginRight: '10px', fontSize: '1.2rem' }}></i> Calificación automática BANT
+                          </Typography>
+                          <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.95)', display: 'flex', alignItems: 'center', mb: 1.8, fontWeight: 500 }}>
+                            <i className="ri-checkbox-circle-line" style={{ color: '#00fbff', marginRight: '10px', fontSize: '1.2rem' }}></i> Ingesta de Documentos RAG
+                          </Typography>
+                          <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.95)', display: 'flex', alignItems: 'center', mb: 1.8, fontWeight: 500 }}>
+                            <i className="ri-checkbox-circle-line" style={{ color: '#00fbff', marginRight: '10px', fontSize: '1.2rem' }}></i> Tono de voz hiper-personalizado
+                          </Typography>
+                          <Typography variant="body2" sx={{ color: '#10b981', display: 'flex', alignItems: 'center', fontWeight: 700 }}>
+                            <i className="ri-shield-check-line" style={{ color: '#10b981', marginRight: '10px', fontSize: '1.2rem' }}></i> Zero Data Retention & Anti-Injection
+                          </Typography>
+                        </>
+                      )}
                     </Box>
                   </Box>
                   <Button
@@ -3800,55 +3927,69 @@ const SDRCognitivoB2B = () => {
                 </NeuralCard>
               </Grid>
 
-              <Grid item xs={12} md={4}>
+              <Grid item xs={12} md={4} sx={{ order: isVetMode ? 3 : 2 }}>
                 <NeuralCard id="tour-card-api-corporativa" className="tour-step-2" sx={{
                   p: 4,
-                  border: '1px solid rgba(245, 158, 11, 0.3)',
-                  background: `linear-gradient(145deg, ${alpha('#f59e0b', 0.05)} 0%, rgba(0,0,0,0.8) 100%)`,
+                  border: isVetMode ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(245, 158, 11, 0.3)',
+                  background: isVetMode ? 'linear-gradient(145deg, rgba(255,255,255,0.03) 0%, rgba(0,0,0,0.75) 100%)' : `linear-gradient(145deg, ${alpha('#f59e0b', 0.05)} 0%, rgba(0,0,0,0.8) 100%)`,
                   backdropFilter: 'blur(12px)',
                   minHeight: 440, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center',
                   justifyContent: 'space-between',
-                  opacity: 0.6,
+                  opacity: isVetMode ? 0.55 : 0.6,
                   transition: 'all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
                   filter: 'grayscale(50%)',
                   position: 'relative',
-                  '&:hover': { transform: 'translateY(-4px)', opacity: 0.9, filter: 'grayscale(0%)', boxShadow: '0 10px 30px rgba(245, 158, 11, 0.15)' }
+                  '&:hover': { transform: 'translateY(-4px)', opacity: 0.9, filter: 'grayscale(0%)', boxShadow: isVetMode ? '0 10px 30px rgba(255, 255, 255, 0.08)' : '0 10px 30px rgba(245, 158, 11, 0.15)' }
                 }}>
                   <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mb: 1, position: 'relative', zIndex: 2 }}>
-                    <i className="ri-whatsapp-line" style={{ fontSize: '3.5rem', color: '#f59e0b', marginBottom: '8px' }}></i>
-                    <Typography variant="h6" sx={{ color: '#f59e0b', fontWeight: 900, mb: 1.5, letterSpacing: 1, textTransform: 'uppercase' }}>2. API CORPORATIVA</Typography>
+                    <i className="ri-whatsapp-line" style={{ fontSize: '3.5rem', color: isVetMode ? '#94a3b8' : '#f59e0b', marginBottom: '8px' }}></i>
+                    <Typography variant="h6" sx={{ color: isVetMode ? '#cbd5e1' : '#f59e0b', fontWeight: 900, mb: 1.5, letterSpacing: 1, textTransform: 'uppercase', fontSize: isVetMode ? '1rem' : undefined }}>
+                      {isVetMode ? '3. API Oficial de Meta (Opcional · Empresas)' : '2. API CORPORATIVA'}
+                    </Typography>
                     <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.7)', lineHeight: 1.6, px: 1 }}>
-                      Escala tus ventas sin límites con la API Oficial. Conecta tu ecosistema Meta y atiende a miles de leads masivamente de forma estable.
+                      {isVetMode
+                        ? 'Opcional para cadenas con múltiples sucursales. Durante tu piloto gratuito no necesitas esto: usa el paso 2 (Conexión por QR).'
+                        : 'Escala tus ventas sin límites con la API Oficial. Conecta tu ecosistema Meta y atiende a miles de leads masivamente de forma estable.'}
                     </Typography>
                   </Box>
 
                   <Box sx={{ width: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center', my: 2, flex: 1, opacity: 0.7, position: 'relative', zIndex: 2 }}>
-                    <Box sx={{ bgcolor: 'rgba(245, 158, 11, 0.04)', borderRadius: '12px', p: 2.5, border: '1px solid rgba(245, 158, 11, 0.15)' }}>
+                    <Box sx={{ bgcolor: isVetMode ? 'rgba(255,255,255,0.03)' : 'rgba(245, 158, 11, 0.04)', borderRadius: '12px', p: 2.5, border: isVetMode ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(245, 158, 11, 0.15)', textAlign: 'left' }}>
                       <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.7)', display: 'flex', alignItems: 'center', mb: 1.8, fontWeight: 500 }}>
-                        <i className="ri-lock-2-line" style={{ color: '#f59e0b', marginRight: '10px', fontSize: '1.2rem' }}></i> Escalabilidad masiva sin bloqueos
+                        <i className="ri-lock-2-line" style={{ color: isVetMode ? '#94a3b8' : '#f59e0b', marginRight: '10px', fontSize: '1.2rem' }}></i> Escalabilidad masiva sin bloqueos
                       </Typography>
                       <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.7)', display: 'flex', alignItems: 'center', mb: 1.8, fontWeight: 500 }}>
-                        <i className="ri-lock-2-line" style={{ color: '#f59e0b', marginRight: '10px', fontSize: '1.2rem' }}></i> Multiatención Híbrida (IA + Humanos)
+                        <i className="ri-lock-2-line" style={{ color: isVetMode ? '#94a3b8' : '#f59e0b', marginRight: '10px', fontSize: '1.2rem' }}></i> Multiatención Híbrida (IA + Humanos)
                       </Typography>
                       <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.7)', display: 'flex', alignItems: 'center', mb: 1.8, fontWeight: 500 }}>
-                        <i className="ri-lock-2-line" style={{ color: '#f59e0b', marginRight: '10px', fontSize: '1.2rem' }}></i> Analíticas avanzadas de conversación
+                        <i className="ri-lock-2-line" style={{ color: isVetMode ? '#94a3b8' : '#f59e0b', marginRight: '10px', fontSize: '1.2rem' }}></i> Analíticas avanzadas de conversación
                       </Typography>
                       <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.7)', display: 'flex', alignItems: 'center', fontWeight: 500 }}>
-                        <i className="ri-lock-2-line" style={{ color: '#f59e0b', marginRight: '10px', fontSize: '1.2rem' }}></i> Posibilidad de Green Tick Meta
+                        <i className="ri-lock-2-line" style={{ color: isVetMode ? '#94a3b8' : '#f59e0b', marginRight: '10px', fontSize: '1.2rem' }}></i> Posibilidad de Green Tick Meta
                       </Typography>
                     </Box>
                   </Box>
-                  <Button
-                    fullWidth variant="contained"
-                    onClick={() => setUnlockModalOpen(true)}
-                    sx={{ color: '#fff', bgcolor: '#f59e0b', height: 52, fontWeight: 900, fontSize: '12px', '&:hover': { bgcolor: '#d97706' }, position: 'relative', zIndex: 2 }}
-                  >
-                    <i className="ri-vip-crown-fill" style={{ marginRight: '8px', fontSize: '1.2rem' }}></i> UPGRADE A PRO
-                  </Button>
+                  {isVetMode ? (
+                    <Button
+                      fullWidth variant="outlined"
+                      onClick={() => setUnlockModalOpen(true)}
+                      sx={{ color: '#cbd5e1', borderColor: 'rgba(255,255,255,0.22)', height: 50, fontWeight: 700, fontSize: '12px', textTransform: 'none', '&:hover': { borderColor: 'rgba(255,255,255,0.45)', bgcolor: 'rgba(255,255,255,0.05)' }, position: 'relative', zIndex: 2 }}
+                    >
+                      Más información (Opcional)
+                    </Button>
+                  ) : (
+                    <Button
+                      fullWidth variant="contained"
+                      onClick={() => setUnlockModalOpen(true)}
+                      sx={{ color: '#fff', bgcolor: '#f59e0b', height: 52, fontWeight: 900, fontSize: '12px', '&:hover': { bgcolor: '#d97706' }, position: 'relative', zIndex: 2 }}
+                    >
+                      <i className="ri-vip-crown-fill" style={{ marginRight: '8px', fontSize: '1.2rem' }}></i> UPGRADE A PRO
+                    </Button>
+                  )}
                 </NeuralCard>
               </Grid>
 
-              <Grid item xs={12} md={4}>
+              <Grid item xs={12} md={4} sx={{ order: isVetMode ? 2 : 3 }}>
                 <NeuralCard id="tour-card-whatsapp-qr" className="tour-step-3" sx={{
                   p: 4,
                   border: isConfigComplete ? (isWhatsappConnected ? '1px solid #25D366' : '1px dashed #25D366') : '1px dashed #25D36680',
@@ -3856,17 +3997,21 @@ const SDRCognitivoB2B = () => {
                   backdropFilter: 'blur(12px)',
                   minHeight: 440, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center',
                   justifyContent: 'space-between',
-                  opacity: isConfigComplete ? 1 : 0.4,
+                  opacity: isConfigComplete ? 1 : (isVetMode ? 0.72 : 0.4),
                   transition: 'all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
-                  filter: isConfigComplete ? 'none' : 'grayscale(100%)',
+                  filter: isConfigComplete ? 'none' : (isVetMode ? 'grayscale(35%)' : 'grayscale(100%)'),
                   position: 'relative',
                   '&:hover': { transform: isConfigComplete ? 'translateY(-8px)' : 'none', boxShadow: isConfigComplete ? '0 15px 40px rgba(37, 211, 102, 0.4)' : 'none' }
                 }}>
                   <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mb: 1, position: 'relative', zIndex: 2 }}>
                     <i className="ri-whatsapp-line" style={{ fontSize: '3.5rem', color: '#25D366', marginBottom: '8px' }}></i>
-                    <Typography variant="h6" sx={{ color: '#25D366', fontWeight: 900, mb: 1.5, letterSpacing: 1, textTransform: 'uppercase' }}>3. CONEXIÓN POR QR</Typography>
+                    <Typography variant="h6" sx={{ color: '#25D366', fontWeight: 900, mb: 1.5, letterSpacing: 1, textTransform: 'uppercase', fontSize: isVetMode ? '1.05rem' : undefined }}>
+                      {isVetMode ? '2. Conexión por QR (Mismo WhatsApp)' : '3. CONEXIÓN POR QR'}
+                    </Typography>
                     <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.8)', lineHeight: 1.6, px: 1 }}>
-                      Despliegue rápido y gratuito. Escanea tu WhatsApp Web actual y la IA tomará el control respondiendo al instante.
+                      {isVetMode
+                        ? 'Paso rápido y gratuito. Escanea el código QR desde tu WhatsApp actual (como WhatsApp Web) y el asistente empieza a responder y agendar.'
+                        : 'Despliegue rápido y gratuito. Escanea tu WhatsApp Web actual y la IA tomará el control respondiendo al instante.'}
                     </Typography>
                   </Box>
 
@@ -7137,40 +7282,42 @@ const SDRCognitivoB2B = () => {
                         NODEPATH SALES 360
                       </Typography>
                       <Typography variant="caption" sx={{ color: '#00fbff', fontWeight: 800, letterSpacing: 1.2, display: 'block', fontSize: '0.85rem' }}>
-                        CENTRAL MULTI-NICHO: PROSPECCIÓN, CALIFICACIÓN Y CIERRE
+                        {isVetMode ? 'ASISTENTE INTELIGENTE DE WHATSAPP Y AGENDA' : 'CENTRAL MULTI-NICHO: PROSPECCIÓN, CALIFICACIÓN Y CIERRE'}
                       </Typography>
                     </Box>
 
                     {/* Botones Informativos */}
                     <Box id="tour-badges-info" sx={{ display: 'flex', alignItems: 'center', gap: 1.2, flexWrap: 'wrap' }}>
-                      <Tooltip title={
-                        <Box sx={{ p: 0.5, maxWidth: '280px' }}>
-                          <Typography variant="subtitle2" sx={{ color: '#f97316', fontWeight: 900, mb: 0.5 }}>Cerebro Cognitivo: Claude</Typography>
-                          <Typography variant="body2" sx={{ color: '#475569', fontWeight: 500, lineHeight: 1.4 }}>Este agente está impulsado por <strong style={{ color: '#1e293b' }}>Claude</strong>, diseñado para ventas B2B con razonamiento táctico superior, alta precisión conversacional y estricto apego a tus reglas comerciales.</Typography>
-                        </Box>
-                      } arrow placement="bottom">
-                        <Chip
-                          icon={<i className="ri-cpu-line" style={{ color: '#f97316', fontSize: '1.1rem' }}></i>}
-                          label={
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                              <Box sx={{ display: { xs: 'none', sm: 'block' } }}>Impulsado por Claude</Box>
-                              <Box sx={{ display: { xs: 'block', sm: 'none' } }}>Claude</Box>
-                              <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: '#f97316', boxShadow: '0 0 5px #f97316', ml: 0.5 }} />
-                            </Box>
-                          }
-                          sx={{
-                            bgcolor: 'rgba(249, 115, 22, 0.1)',
-                            color: '#f97316',
-                            border: '1px solid rgba(249, 115, 22, 0.4)',
-                            fontWeight: 800,
-                            height: '36px',
-                            borderRadius: '18px',
-                            cursor: 'help',
-                            boxShadow: '0 0 10px rgba(249, 115, 22, 0.15)',
-                            '& .MuiChip-icon': { fontSize: '1rem', ml: 1 }
-                          }}
-                        />
-                      </Tooltip>
+                      {!(isVetMode && !isWhatsappConnected) && (
+                        <Tooltip title={
+                          <Box sx={{ p: 0.5, maxWidth: '280px' }}>
+                            <Typography variant="subtitle2" sx={{ color: '#f97316', fontWeight: 900, mb: 0.5 }}>Cerebro Cognitivo: Claude</Typography>
+                            <Typography variant="body2" sx={{ color: '#475569', fontWeight: 500, lineHeight: 1.4 }}>Este agente está impulsado por <strong style={{ color: '#1e293b' }}>Claude</strong>, diseñado para ventas B2B con razonamiento táctico superior, alta precisión conversacional y estricto apego a tus reglas comerciales.</Typography>
+                          </Box>
+                        } arrow placement="bottom">
+                          <Chip
+                            icon={<i className="ri-cpu-line" style={{ color: '#f97316', fontSize: '1.1rem' }}></i>}
+                            label={
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                <Box sx={{ display: { xs: 'none', sm: 'block' } }}>Impulsado por Claude</Box>
+                                <Box sx={{ display: { xs: 'block', sm: 'none' } }}>Claude</Box>
+                                <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: '#f97316', boxShadow: '0 0 5px #f97316', ml: 0.5 }} />
+                              </Box>
+                            }
+                            sx={{
+                              bgcolor: 'rgba(249, 115, 22, 0.1)',
+                              color: '#f97316',
+                              border: '1px solid rgba(249, 115, 22, 0.4)',
+                              fontWeight: 800,
+                              height: '36px',
+                              borderRadius: '18px',
+                              cursor: 'help',
+                              boxShadow: '0 0 10px rgba(249, 115, 22, 0.15)',
+                              '& .MuiChip-icon': { fontSize: '1rem', ml: 1 }
+                            }}
+                          />
+                        </Tooltip>
+                      )}
 
                       <Box id="tour-whatsapp-status" sx={{ display: 'inline-flex' }}>
                         {isWhatsappConnected ? (
@@ -7233,38 +7380,6 @@ const SDRCognitivoB2B = () => {
                   }}>
                     {/* Botones de Acción */}
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                      {!isExecutive && (
-                        <Tooltip title="Ir al Dashboard global de métricas y actividad" arrow placement="bottom">
-                          <Button
-                            component={Link}
-                            href="/"
-                            size="small"
-                            variant="outlined"
-                            sx={{
-                              height: '36px',
-                              borderRadius: '18px',
-                              px: { xs: 1.8, md: 2.4 },
-                              color: '#00fbff',
-                              borderColor: 'rgba(0, 251, 255, 0.5)',
-                              bgcolor: 'rgba(0, 251, 255, 0.08)',
-                              fontWeight: 800,
-                              textTransform: 'none',
-                              letterSpacing: 0.4,
-                              boxShadow: '0 0 14px rgba(0, 251, 255, 0.18)',
-                              '&:hover': {
-                                bgcolor: 'rgba(0, 251, 255, 0.18)',
-                                borderColor: '#00fbff',
-                                boxShadow: '0 0 22px rgba(0, 251, 255, 0.35)',
-                                transform: 'translateY(-1px)'
-                              },
-                              transition: 'all 0.2s ease'
-                            }}
-                          >
-                            <i className="ri-dashboard-line" style={{ marginRight: '7px', fontSize: '1.1rem' }}></i>
-                            Dashboard
-                          </Button>
-                        </Tooltip>
-                      )}
                       <Tooltip title={isExecutive ? "Recorrido guiado de tu panel comercial y bandeja de entrada" : "Explora los recorridos interactivos guiados del SDR Cognitivo"} arrow placement="bottom">
                         <Button
                           id="tour-btn-start-tour"
@@ -7417,7 +7532,7 @@ const SDRCognitivoB2B = () => {
                         </Menu>
                       )}
 
-                      {!isExecutive && (
+                      {!isExecutive && !(isVetMode && !isWhatsappConnected) && (
                         <>
                           <Box id="tour-calendar-status" sx={{ display: 'inline-flex' }}>
                             {(() => {
