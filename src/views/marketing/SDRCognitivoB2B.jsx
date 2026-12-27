@@ -8088,111 +8088,126 @@ const SDRCognitivoB2B = () => {
                   </Box>
                 </Collapse>
               </Box>
-              <Tabs
-                id="tour-main-tabs"
-                value={activeTab}
-                onChange={handleTabChange}
-                sx={{
-                  mb: 8,
-                  '& .MuiTabs-indicator': { bgcolor: activeTab === 3 ? 'rgba(255,255,255,0.2)' : activeTab === 2 ? '#ef4444' : activeTab === 6 ? '#8b5cf6' : '#00fbff' }
-                }}
-              >
-                {!isExecutive && (
-                  <Tooltip title="Filtro de Ingesta 24/7: El agente escanea y enriquece leads de WhatsApp automáticamente." placement="top" arrow TransitionComponent={Zoom}>
-                    <Tab
-                      value={0}
-                      sx={{
-                        bgcolor: activeTab === 0 ? 'rgba(0, 251, 255, 0.15)' : 'rgba(37, 211, 102, 0.08)',
-                        borderRadius: '12px 12px 0 0',
-                        border: activeTab === 0 ? '1px solid rgba(0, 251, 255, 0.3)' : '1px solid rgba(37, 211, 102, 0.2)',
-                        borderBottom: 'none',
-                        px: 3
-                      }}
-                      label={<span style={{ display: 'flex', alignItems: 'center', gap: '8px', color: activeTab === 0 ? '#00fbff' : '#25D366', fontWeight: 900 }}><i className="ri-radar-line" style={{ animation: activeTab !== 0 ? `${pulseGlow} 2s infinite` : 'none', borderRadius: '50%' }}></i> EN CALIFICACIÓN</span>}
-                    />
-                  </Tooltip>
-                )}
-                {!isExecutive && (
-                  <Tooltip title={isWhatsappConnected ? "Agente realizando seguimiento programado." : "Requiere conectar el canal"} placement="top" arrow TransitionComponent={Zoom}>
-                    <Tab value={1} label="SEGUIMIENTO" disabled={!isWhatsappConnected} />
-                  </Tooltip>
-                )}
-                {!isExecutive && (
-                  <Tooltip title={isWhatsappConnected ? "Prospectos filtrados por presupuesto, fit o desinterés." : "Requiere conectar el canal"} placement="top" arrow TransitionComponent={Zoom}>
-                    <Tab value={2} label="DESCALIFICADOS" disabled={!isWhatsappConnected} />
-                  </Tooltip>
-                )}
-                {!isExecutive && (
-                  <Tooltip title={isWhatsappConnected ? "Negocios cerrados por el equipo KAM." : "Requiere conectar el canal"} placement="top" arrow TransitionComponent={Zoom}>
-                    <Tab value={3} label="CERRADOS" disabled={!isWhatsappConnected} />
-                  </Tooltip>
-                )}
-                {!isExecutive && (
-                  <Tooltip title={isWhatsappConnected ? "Análisis de rendimiento, KPIs y ROI del Agente Cognitivo." : "Requiere conectar el canal"} placement="top" arrow TransitionComponent={Zoom}>
-                    <Tab value={4} id="tour-tab-reportes" label="REPORTES SDR" disabled={!isWhatsappConnected} />
-                  </Tooltip>
-                )}
-                {!isExecutive && (
-                  <Tooltip title="Gestión de Key Account Managers (KAMs) para Handoff." placement="top" arrow TransitionComponent={Zoom}>
-                    <Tab value={5} id="tour-tab-equipo" label="EQUIPO / EJECUTIVOS" />
-                  </Tooltip>
-                )}
-                <Tooltip title="Bandeja de Entrada Compartida - Chatea con tus leads asignados." placement="top" arrow TransitionComponent={Zoom}>
-                  <Tab
-                    value={6}
-                    id="tour-tab-inbox"
-                    label={
-                      <Box sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 1,
-                        px: 2,
-                        py: 0.5,
-                        borderRadius: '8px',
-                        background: activeTab === 6 ? 'linear-gradient(45deg, #FF0080, #7928CA)' : 'rgba(255,255,255,0.05)',
-                        color: '#fff',
-                        boxShadow: activeTab === 6 ? '0 4px 15px rgba(121, 40, 202, 0.5)' : 'none',
-                        border: '1px solid',
-                        borderColor: activeTab === 6 ? 'transparent' : 'rgba(255,255,255,0.1)',
-                        transition: 'all 0.3s ease',
-                        fontWeight: 900
-                      }}>
-                        <i className="ri-inbox-archive-fill"></i> INBOX
-                      </Box>
-                    }
-                    className="tour-step-inbox"
-                    sx={{ p: 0, minHeight: '48px', '&.Mui-selected': { background: 'transparent' } }}
-                  />
-                </Tooltip>
-                {!isExecutive && (
-                  <Tooltip title="Configuración de Datos" placement="top" arrow TransitionComponent={Zoom}>
-                    <Tab
-                      value={7}
-                      id="tour-tab-configuracion"
-                      label={
-                        <Box sx={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 1,
-                          px: 2,
-                          py: 0.5,
-                          borderRadius: '8px',
-                          background: activeTab === 7 ? 'linear-gradient(45deg, #00fbff, #8b5cf6)' : 'rgba(255,255,255,0.05)',
-                          color: '#fff',
-                          boxShadow: activeTab === 7 ? '0 4px 15px rgba(0, 251, 255, 0.5)' : 'none',
-                          border: '1px solid',
-                          borderColor: activeTab === 7 ? 'transparent' : 'rgba(255,255,255,0.1)',
-                          transition: 'all 0.3s ease',
-                          fontWeight: 900
-                        }}>
-                          <i className="ri-settings-3-fill"></i> CONFIGURACIÓN
-                        </Box>
-                      }
-                      sx={{ p: 0, minHeight: '48px', '&.Mui-selected': { background: 'transparent' } }}
-                    />
-                  </Tooltip>
-                )}
-              </Tabs>
+              {(() => {
+                const hasSeguimiento = allLeads.some(l => l.status === 'EN SEGUIMIENTO')
+                const hasDescalificados = allLeads.some(l => l.status === 'DESCARTADO')
+                const hasCerrados = allLeads.some(l => l.status === 'CERRADO')
+                const hasReportes = isWhatsappConnected && allLeads.length > 0
+                const hasEquipo = isWhatsappConnected || hasRegisteredKams
+                const hasInbox = isExecutive || inboxLeads.length > 0 || allLeads.some(l => l.status === 'HANDOFF' || Boolean(l.assignedKam))
+
+                return (
+                  <Tabs
+                    id="tour-main-tabs"
+                    value={activeTab}
+                    onChange={handleTabChange}
+                    variant="scrollable"
+                    scrollButtons="auto"
+                    sx={{
+                      mb: 8,
+                      '& .MuiTabs-indicator': { bgcolor: activeTab === 3 ? 'rgba(255,255,255,0.2)' : activeTab === 2 ? '#ef4444' : activeTab === 6 ? '#8b5cf6' : '#00fbff' }
+                    }}
+                  >
+                    {!isExecutive && (
+                      <Tooltip title="Filtro de Ingesta 24/7: El agente escanea y enriquece leads de WhatsApp automáticamente." placement="top" arrow TransitionComponent={Zoom}>
+                        <Tab
+                          value={0}
+                          sx={{
+                            bgcolor: activeTab === 0 ? 'rgba(0, 251, 255, 0.15)' : 'rgba(37, 211, 102, 0.08)',
+                            borderRadius: '12px 12px 0 0',
+                            border: activeTab === 0 ? '1px solid rgba(0, 251, 255, 0.3)' : '1px solid rgba(37, 211, 102, 0.2)',
+                            borderBottom: 'none',
+                            px: 3
+                          }}
+                          label={<span style={{ display: 'flex', alignItems: 'center', gap: '8px', color: activeTab === 0 ? '#00fbff' : '#25D366', fontWeight: 900 }}><i className="ri-radar-line" style={{ animation: activeTab !== 0 ? `${pulseGlow} 2s infinite` : 'none', borderRadius: '50%' }}></i> EN CALIFICACIÓN</span>}
+                        />
+                      </Tooltip>
+                    )}
+                    {!isExecutive && (hasSeguimiento || activeTab === 1) && (
+                      <Tooltip title="Agente realizando seguimiento programado." placement="top" arrow TransitionComponent={Zoom}>
+                        <Tab value={1} label="SEGUIMIENTO" />
+                      </Tooltip>
+                    )}
+                    {!isExecutive && (hasDescalificados || activeTab === 2) && (
+                      <Tooltip title="Prospectos filtrados por presupuesto, fit o desinterés." placement="top" arrow TransitionComponent={Zoom}>
+                        <Tab value={2} label="DESCALIFICADOS" />
+                      </Tooltip>
+                    )}
+                    {!isExecutive && (hasCerrados || activeTab === 3) && (
+                      <Tooltip title="Negocios cerrados por el equipo." placement="top" arrow TransitionComponent={Zoom}>
+                        <Tab value={3} label="CERRADOS" />
+                      </Tooltip>
+                    )}
+                    {!isExecutive && (hasReportes || activeTab === 4) && (
+                      <Tooltip title="Análisis de rendimiento, KPIs y ROI del Agente Cognitivo." placement="top" arrow TransitionComponent={Zoom}>
+                        <Tab value={4} id="tour-tab-reportes" label="REPORTES SDR" />
+                      </Tooltip>
+                    )}
+                    {!isExecutive && (hasEquipo || activeTab === 5) && (
+                      <Tooltip title="Gestión de ejecutivos para derivación y atención humana." placement="top" arrow TransitionComponent={Zoom}>
+                        <Tab value={5} id="tour-tab-equipo" label="EQUIPO / EJECUTIVOS" />
+                      </Tooltip>
+                    )}
+                    {(hasInbox || activeTab === 6) && (
+                      <Tooltip title="Bandeja de Entrada Compartida - Chatea con tus leads asignados." placement="top" arrow TransitionComponent={Zoom}>
+                        <Tab
+                          value={6}
+                          id="tour-tab-inbox"
+                          label={
+                            <Box sx={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 1,
+                              px: 2,
+                              py: 0.5,
+                              borderRadius: '8px',
+                              background: activeTab === 6 ? 'linear-gradient(45deg, #FF0080, #7928CA)' : 'rgba(255,255,255,0.05)',
+                              color: '#fff',
+                              boxShadow: activeTab === 6 ? '0 4px 15px rgba(121, 40, 202, 0.5)' : 'none',
+                              border: '1px solid',
+                              borderColor: activeTab === 6 ? 'transparent' : 'rgba(255,255,255,0.1)',
+                              transition: 'all 0.3s ease',
+                              fontWeight: 900
+                            }}>
+                              <i className="ri-inbox-archive-fill"></i> INBOX
+                            </Box>
+                          }
+                          className="tour-step-inbox"
+                          sx={{ p: 0, minHeight: '48px', '&.Mui-selected': { background: 'transparent' } }}
+                        />
+                      </Tooltip>
+                    )}
+                    {!isExecutive && (
+                      <Tooltip title="Configuración de Datos" placement="top" arrow TransitionComponent={Zoom}>
+                        <Tab
+                          value={7}
+                          id="tour-tab-configuracion"
+                          label={
+                            <Box sx={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 1,
+                              px: 2,
+                              py: 0.5,
+                              borderRadius: '8px',
+                              background: activeTab === 7 ? 'linear-gradient(45deg, #00fbff, #8b5cf6)' : 'rgba(255,255,255,0.05)',
+                              color: '#fff',
+                              boxShadow: activeTab === 7 ? '0 4px 15px rgba(0, 251, 255, 0.5)' : 'none',
+                              border: '1px solid',
+                              borderColor: activeTab === 7 ? 'transparent' : 'rgba(255,255,255,0.1)',
+                              transition: 'all 0.3s ease',
+                              fontWeight: 900
+                            }}>
+                              <i className="ri-settings-3-fill"></i> CONFIGURACIÓN
+                            </Box>
+                          }
+                          sx={{ p: 0, minHeight: '48px', '&.Mui-selected': { background: 'transparent' } }}
+                        />
+                      </Tooltip>
+                    )}
+                  </Tabs>
+                )
+              })()}
               <Box sx={{ minHeight: 500 }}>
                 {activeTab === 0 && !isExecutive && renderIngesta()}
                 {activeTab === 1 && !isExecutive && renderSentinel()}
