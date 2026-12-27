@@ -7009,15 +7009,15 @@ const SDRCognitivoB2B = () => {
                 <path d="M2.5 16.75L12 21.5L21.5 16.75" stroke="#a78bfa" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </Box>
-            <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.9 }}>
-              <Typography component="span" sx={{ color: '#fff', fontWeight: 800, fontSize: '1.75rem', letterSpacing: '-0.04em', lineHeight: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75 }}>
+              <Typography component="span" sx={{ color: 'rgba(248, 250, 252, 0.78)', fontWeight: 600, fontSize: '1.05rem', letterSpacing: '-0.02em', lineHeight: 1 }}>
                 nodepath
               </Typography>
               <Typography
                 component="span"
                 sx={{
                   fontWeight: 900,
-                  fontSize: '1.75rem',
+                  fontSize: '1.85rem',
                   letterSpacing: '-0.03em',
                   lineHeight: 1,
                   background: 'linear-gradient(135deg, #00fbff 0%, #38bdf8 48%, #a78bfa 100%)',
@@ -7371,18 +7371,19 @@ const SDRCognitivoB2B = () => {
                             sx={{
                               display: 'inline-flex',
                               alignItems: 'baseline',
-                              gap: { xs: 0.7, sm: 0.9 },
+                              gap: { xs: 0.6, sm: 0.75 },
                               m: 0,
                               lineHeight: 1.05,
-                              fontSize: { xs: '1.65rem', sm: '2.05rem', md: '2.3rem' }
+                              fontSize: { xs: '1.75rem', sm: '2.15rem', md: '2.45rem' }
                             }}
                           >
                             <Box
                               component="span"
                               sx={{
-                                fontWeight: 800,
-                                color: '#f8fafc',
-                                letterSpacing: '-0.045em'
+                                fontSize: '0.56em',
+                                fontWeight: 600,
+                                color: 'rgba(248, 250, 252, 0.78)',
+                                letterSpacing: '-0.02em'
                               }}
                             >
                               nodepath
