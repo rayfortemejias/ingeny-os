@@ -305,7 +305,7 @@ export default function VetLandingPage() {
         }}
       >
         <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4'>
-          <a href='#top' style={{ textDecoration: 'none' }} aria-label='Nodepath Veterinarias'>
+          <a href='https://nodepath.cl' target='_blank' rel='noopener noreferrer' style={{ textDecoration: 'none' }} aria-label='Ir a nodepath.cl'>
             <NodepathLogo />
           </a>
 
@@ -879,7 +879,9 @@ export default function VetLandingPage() {
       >
         <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-24 md:pb-12 pr-6 md:pr-24 flex flex-col sm:flex-row items-center justify-between gap-4'>
           <div className='flex items-center gap-3'>
-            <NodepathLogo size={22} />
+            <a href='https://nodepath.cl' target='_blank' rel='noopener noreferrer' style={{ textDecoration: 'none' }} aria-label='Ir a nodepath.cl'>
+              <NodepathLogo size={22} />
+            </a>
             <span className='text-xs sm:text-sm' style={{ color: '#CBD5E1' }}>
               · Asistentes IA para Clínicas Veterinarias
             </span>
