@@ -1884,139 +1884,273 @@
 
     /**
      * ========================================================================
-     * 3B. MÚSICA AMBIENTAL GENERATIVA ALINEADA A CADA ESCENA (APPLE/SPOKI VIBE)
+     * 3B. MÚSICA PROGRESSIVE HOUSE / TRANCE MELÓDICO (124 BPM · ALINEADA A ESCENAS)
      * ========================================================================
-     * Progresión armónica dinámica según el segundo exacto del video, con
-     * "ducking" automático (baja suavemente cuando habla la voz en off).
+     * Secuenciador en semicorcheas (16th notes) con kick 4/4, hi-hat offbeat,
+     * bajo rolling trance y arpegio pluck progresivo + ducking automático bajo la voz.
      */
     const AmbientMusic = (() => {
       let masterGain = null;
-      let padFilter = null;
-      let lastChordStep = -1;
-      let lastArpStep = -1;
+      let synthBus = null;
+      let synthFilter = null;
+      let noiseBuffer = null;
+      let lastStep = -1;
+      let lastPadKey = -1;
 
-      // Acordes por escena (frecuencias en Hz)
-      const CHORDS = {
-        s1a: [174.61, 220.0, 261.63, 329.63], // Fmaj7 (cálido, abierto)
-        s1b: [130.81, 196.0, 246.94, 329.63], // Cmaj7
-        s2a: [146.83, 220.0, 261.63, 329.63], // Dm9 (tensión sutil)
-        s2b: [110.0,  164.81, 220.0, 261.63], // Am7
-        s3a: [130.81, 196.0, 246.94, 329.63], // Cmaj7 (solución luminosa)
-        s3b: [196.0,  246.94, 293.66, 329.63], // G6
-        s3c: [110.0,  196.0, 246.94, 329.63], // Am9
-        s3d: [174.61, 220.0, 261.63, 329.63], // Fmaj7
-        s5:  [130.81, 196.0, 261.63, 293.66, 329.63] // Cmaj9 (cierre limpio)
-      };
+      const BPM = 124;
+      const STEP_SEC = 60 / BPM / 4; // ~0.12097s por semicorchea
+
+      // Progresiones armónicas (raíz de bajo + tríada/séptima melódica)
+      const SECTIONS = [
+        // Escena 1 (0.0s – 5.0s): Intro Progressive
+        { end: 2.5,  key: 0, bass: 65.41, notes: [261.63, 329.63, 392.0, 493.88], kick: true,  hat: true,  clap: false, arp: true,  cutoff: 1200 }, // Cmaj7
+        { end: 5.0,  key: 1, bass: 55.0,  notes: [220.0,  261.63, 329.63, 392.0], kick: true,  hat: true,  clap: false, arp: true,  cutoff: 1350 }, // Am7
+        // Escena 2 (5.0s – 11.5s): Tensión / Build-up
+        { end: 8.2,  key: 2, bass: 58.27, notes: [233.08, 293.66, 349.23, 440.0], kick: false, hat: true,  clap: false, arp: true,  cutoff: 880  }, // Dm/Bb tensión
+        { end: 11.5, key: 3, bass: 73.42, notes: [293.66, 349.23, 440.0, 523.25], kick: true,  hat: true,  clap: false, arp: true,  cutoff: 1550 }, // Build-up hacia drop
+        // Escena 3 (11.5s – 23.0s): DROP Progressive House / Trance
+        { end: 14.4, key: 4, bass: 65.41, notes: [261.63, 329.63, 392.0, 523.25], kick: true,  hat: true,  clap: true,  arp: true,  cutoff: 2400 }, // C
+        { end: 17.3, key: 5, bass: 49.0,  notes: [246.94, 293.66, 392.0, 493.88], kick: true,  hat: true,  clap: true,  arp: true,  cutoff: 2600 }, // G
+        { end: 20.2, key: 6, bass: 55.0,  notes: [220.0,  261.63, 329.63, 440.0], kick: true,  hat: true,  clap: true,  arp: true,  cutoff: 2500 }, // Am
+        { end: 23.0, key: 7, bass: 87.31, notes: [261.63, 349.23, 440.0, 523.25], kick: true,  hat: true,  clap: true,  arp: true,  cutoff: 2800 }, // F
+        // Escena 4 (23.0s – 29.0s): Clímax energético (Métricas)
+        { end: 26.0, key: 8, bass: 65.41, notes: [261.63, 329.63, 392.0, 523.25], kick: true,  hat: true,  clap: true,  arp: true,  cutoff: 2900 }, // C
+        { end: 29.0, key: 9, bass: 49.0,  notes: [246.94, 293.66, 392.0, 493.88], kick: true,  hat: true,  clap: true,  arp: true,  cutoff: 3000 }, // G
+        // Escena 5 (29.0s – 34.0s): Cierre melódico limpio
+        { end: 31.2, key: 10, bass: 55.0, notes: [220.0,  261.63, 329.63, 493.88], kick: true,  hat: true,  clap: false, arp: true,  cutoff: 2100 }, // Am9
+        { end: 35.0, key: 11, bass: 65.41,notes: [261.63, 329.63, 392.0, 493.88], kick: false, hat: false, clap: false, arp: true,  cutoff: 1450 }  // Cmaj7 outro
+      ];
+
+      const ARP_PATTERN = [0, 2, 1, 3, 2, 3, 1, 2, 0, 1, 2, 3, 2, 1, 3, 2];
+      const BASS_ACCENT = [0.45, 0.9, 1.0, 0.85]; // Patrón "rolling trance" con sidechain en el tiempo 1
 
       const ensureBus = () => {
         const ctx = SoundFX.getContext();
         if (!ctx || ctx.state !== "running") return null;
         if (!masterGain) {
-          padFilter = ctx.createBiquadFilter();
-          padFilter.type = "lowpass";
-          padFilter.frequency.value = 1100;
-          padFilter.Q.value = 0.7;
-
           masterGain = ctx.createGain();
           masterGain.gain.value = 0.0001;
-
-          padFilter.connect(masterGain);
           masterGain.connect(ctx.destination);
+
+          synthFilter = ctx.createBiquadFilter();
+          synthFilter.type = "lowpass";
+          synthFilter.frequency.value = 1800;
+          synthFilter.Q.value = 1.6;
+
+          synthBus = ctx.createGain();
+          synthBus.gain.value = 0.85;
+          synthBus.connect(synthFilter);
+          synthFilter.connect(masterGain);
+
+          // Ruido blanco corto para hi-hat y clap
+          const bufLen = Math.floor(ctx.sampleRate * 0.12);
+          noiseBuffer = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+          const data = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < bufLen; i++) data[i] = Math.random() * 2 - 1;
         }
-        return { ctx, padFilter, masterGain };
+        return ctx;
       };
 
-      const getChordForTime = (t) => {
-        if (t < 2.5) return { key: 0, notes: CHORDS.s1a, cutoff: 950, arp: false };
-        if (t < 5.0) return { key: 1, notes: CHORDS.s1b, cutoff: 1050, arp: false };
-        if (t < 8.2) return { key: 2, notes: CHORDS.s2a, cutoff: 580, arp: false };
-        if (t < 11.5) return { key: 3, notes: CHORDS.s2b, cutoff: 520, arp: false };
-        if (t < 14.4) return { key: 4, notes: CHORDS.s3a, cutoff: 1550, arp: true };
-        if (t < 17.3) return { key: 5, notes: CHORDS.s3b, cutoff: 1650, arp: true };
-        if (t < 20.2) return { key: 6, notes: CHORDS.s3c, cutoff: 1600, arp: true };
-        if (t < 23.0) return { key: 7, notes: CHORDS.s3d, cutoff: 1700, arp: true };
-        if (t < 26.0) return { key: 8, notes: CHORDS.s3d, cutoff: 1650, arp: true };
-        if (t < 29.0) return { key: 9, notes: CHORDS.s3b, cutoff: 1750, arp: true };
-        return { key: 10, notes: CHORDS.s5, cutoff: 1400, arp: false };
+      const getSection = (t) => {
+        for (const s of SECTIONS) {
+          if (t < s.end) return s;
+        }
+        return SECTIONS[SECTIONS.length - 1];
       };
 
-      const triggerPad = (ctx, notes, dur = 3.1) => {
-        const now = ctx.currentTime;
-        notes.forEach((freq, idx) => {
-          const osc = ctx.createOscillator();
-          const g = ctx.createGain();
-          osc.type = idx === 0 ? "sine" : "triangle";
-          osc.frequency.setValueAtTime(freq, now);
-          osc.detune.setValueAtTime((idx % 2 === 0 ? 1 : -1) * 4, now);
-
-          const peak = idx === 0 ? 0.16 : 0.075;
-          g.gain.setValueAtTime(0.0001, now);
-          g.gain.linearRampToValueAtTime(peak, now + 0.55);
-          g.gain.setValueAtTime(peak * 0.85, now + dur - 0.8);
-          g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-
-          osc.connect(g);
-          g.connect(padFilter);
-          osc.start(now);
-          osc.stop(now + dur + 0.05);
-        });
-      };
-
-      const triggerPluck = (ctx, freq) => {
+      // Kick 4/4 limpio y compacto (Progressive House)
+      const playKick = (ctx, accent = 1) => {
         const now = ctx.currentTime;
         const osc = ctx.createOscillator();
         const g = ctx.createGain();
         osc.type = "sine";
-        osc.frequency.setValueAtTime(freq * 2, now);
+        osc.frequency.setValueAtTime(138, now);
+        osc.frequency.exponentialRampToValueAtTime(44, now + 0.095);
 
-        g.gain.setValueAtTime(0.0001, now);
-        g.gain.exponentialRampToValueAtTime(0.055, now + 0.015);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+        g.gain.setValueAtTime(0.42 * accent, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.19);
 
         osc.connect(g);
-        g.connect(padFilter);
+        g.connect(masterGain);
         osc.start(now);
-        osc.stop(now + 0.45);
+        osc.stop(now + 0.21);
+      };
+
+      // Hi-hat brillante offbeat / semicorcheas
+      const playHat = (ctx, open = false) => {
+        const now = ctx.currentTime;
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuffer;
+
+        const hp = ctx.createBiquadFilter();
+        hp.type = "highpass";
+        hp.frequency.setValueAtTime(open ? 6800 : 8800, now);
+
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(open ? 0.095 : 0.045, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + (open ? 0.11 : 0.038));
+
+        src.connect(hp);
+        hp.connect(g);
+        g.connect(masterGain);
+        src.start(now);
+        src.stop(now + 0.12);
+      };
+
+      // Clap suave en tiempos 2 y 4
+      const playClap = (ctx) => {
+        const now = ctx.currentTime;
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuffer;
+
+        const bp = ctx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.setValueAtTime(1650, now);
+        bp.Q.value = 1.2;
+
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.09, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.10);
+
+        src.connect(bp);
+        bp.connect(g);
+        g.connect(masterGain);
+        src.start(now);
+        src.stop(now + 0.11);
+      };
+
+      // Bajo rolling trance en semicorcheas (con efecto sidechain)
+      const playBass = (ctx, freq, stepInBeat) => {
+        const now = ctx.currentTime;
+        const vel = BASS_ACCENT[stepInBeat];
+        const osc = ctx.createOscillator();
+        const f = ctx.createBiquadFilter();
+        const g = ctx.createGain();
+
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(freq, now);
+
+        f.type = "lowpass";
+        f.frequency.setValueAtTime(420 + vel * 380, now);
+        f.frequency.exponentialRampToValueAtTime(160, now + 0.105);
+
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.16 * vel, now + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+
+        osc.connect(f);
+        f.connect(g);
+        g.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      };
+
+      // Arpegio pluck trance (dos osciladores ligeramente desafinados tipo supersaw suave)
+      const playTrancePluck = (ctx, freq) => {
+        const now = ctx.currentTime;
+        [-7, 7].forEach((detune) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(freq, now);
+          osc.detune.setValueAtTime(detune, now);
+
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(0.055, now + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.21);
+
+          osc.connect(g);
+          g.connect(synthBus);
+          osc.start(now);
+          osc.stop(now + 0.23);
+        });
+      };
+
+      // Pad cálido de sostén armónico
+      const playPad = (ctx, notes) => {
+        const now = ctx.currentTime;
+        notes.slice(0, 3).forEach((freq) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq * 0.5, now);
+
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(0.042, now + 0.35);
+          g.gain.setValueAtTime(0.036, now + 2.2);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 2.9);
+
+          osc.connect(g);
+          g.connect(synthBus);
+          osc.start(now);
+          osc.stop(now + 3.0);
+        });
       };
 
       return {
         update: (t, playing) => {
-          const bus = ensureBus();
-          if (!bus) return;
-          const { ctx } = bus;
+          const ctx = ensureBus();
+          if (!ctx) return;
           const now = ctx.currentTime;
 
           if (!playing || !SoundFX.isEnabled()) {
-            masterGain.gain.setTargetAtTime(0.0001, now, 0.08);
+            masterGain.gain.setTargetAtTime(0.0001, now, 0.07);
             return;
           }
 
-          // Fade-out suave al final del loop (33.0s – 34.0s) + ducking cuando habla la voz
-          const outroFade = t > 33.0 ? Math.max(0, 1 - (t - 33.0)) : 1;
-          const targetVol = (VoicePlayer.isSpeaking() ? 0.14 : 0.24) * outroFade;
-          masterGain.gain.setTargetAtTime(Math.max(0.0001, targetVol), now, 0.14);
+          // Fade-out suave al final (32.8s – 34.0s) + ducking automático cuando habla la voz
+          const outroFade = t > 32.8 ? Math.max(0, 1 - (t - 32.8) / 1.2) : 1;
+          const targetVol = (VoicePlayer.isSpeaking() ? 0.16 : 0.28) * outroFade;
+          masterGain.gain.setTargetAtTime(Math.max(0.0001, targetVol), now, 0.10);
 
-          const stageInfo = getChordForTime(t);
-          padFilter.frequency.setTargetAtTime(stageInfo.cutoff, now, 0.25);
+          const sec = getSection(t);
+          synthFilter.frequency.setTargetAtTime(sec.cutoff, now, 0.18);
 
-          if (stageInfo.key !== lastChordStep) {
-            lastChordStep = stageInfo.key;
-            triggerPad(ctx, stageInfo.notes, stageInfo.key === 10 ? 4.8 : 3.2);
+          if (sec.key !== lastPadKey) {
+            lastPadKey = sec.key;
+            playPad(ctx, sec.notes);
           }
 
-          // Arpegio cristalino sutil durante la solución y métricas (Escenas 3 y 4)
-          if (stageInfo.arp) {
-            const arpStep = Math.floor(t * 2.8);
-            if (arpStep !== lastArpStep) {
-              lastArpStep = arpStep;
-              const note = stageInfo.notes[arpStep % stageInfo.notes.length];
-              triggerPluck(ctx, note);
+          const step = Math.floor(t / STEP_SEC);
+          if (step !== lastStep) {
+            lastStep = step;
+            const stepInBar = step % 16;
+            const stepInBeat = step % 4;
+
+            // 1. Kick 4/4 (y build-up acelerado justo antes del drop en Escena 2: 9.8s–11.4s)
+            if (sec.kick && stepInBeat === 0) {
+              playKick(ctx, 1);
+            } else if (t >= 9.9 && t < 11.4 && stepInBeat === 2) {
+              playKick(ctx, 0.72);
+            }
+
+            // 2. Hi-hat offbeat + detalle en semicorcheas
+            if (sec.hat) {
+              if (stepInBeat === 2) playHat(ctx, true);
+              else if (stepInBeat === 1 || stepInBeat === 3) playHat(ctx, false);
+            }
+
+            // 3. Clap en beats 2 y 4 durante el Drop y Clímax
+            if (sec.clap && (stepInBar === 4 || stepInBar === 12)) {
+              playClap(ctx);
+            }
+
+            // 4. Rolling Trance Bassline
+            if (sec.key < 11) {
+              playBass(ctx, sec.bass, stepInBeat);
+            }
+
+            // 5. Arpegio Progressive / Trance melódico
+            if (sec.arp && (step % 2 === 0 || sec.clap)) {
+              const noteIdx = ARP_PATTERN[stepInBar];
+              const freq = sec.notes[noteIdx % sec.notes.length];
+              playTrancePluck(ctx, freq);
             }
           }
         },
         reset: () => {
-          lastChordStep = -1;
-          lastArpStep = -1;
+          lastStep = -1;
+          lastPadKey = -1;
         }
       };
     })();
