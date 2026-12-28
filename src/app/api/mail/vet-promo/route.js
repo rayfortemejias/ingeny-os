@@ -2,6 +2,10 @@ import { NextResponse } from 'next/server'
 import nodemailer from 'nodemailer'
 
 const TEST_ALLOWED_EMAIL = 'rayccs@gmail.com'
+const ALLOWED_RECIPIENTS = new Set([
+  TEST_ALLOWED_EMAIL,
+  'angiecv2022@gmail.com' // Veterinaria Petoyos (autorizado por el propietario)
+])
 const WHATSAPP_NUMBER = '56954679270'
 
 function buildVetPromoEmail({ clinicaName = '', greeting: customGreeting = '' } = {}) {
@@ -222,10 +226,10 @@ export async function POST(request) {
     const clinicaName = body.clinicaName || ''
     const customGreeting = body.greeting || ''
 
-    // Seguridad: sin clave admin, solo permite enviar pruebas a rayccs@gmail.com
+    // Seguridad: sin clave admin, solo permite enviar a destinatarios explícitamente autorizados
     const adminKey = request.headers.get('x-admin-key') || ''
     const isAuthorizedAdmin = Boolean(process.env.NEXTAUTH_SECRET && adminKey === process.env.NEXTAUTH_SECRET)
-    if (to !== TEST_ALLOWED_EMAIL && !isAuthorizedAdmin) {
+    if (!ALLOWED_RECIPIENTS.has(to) && !isAuthorizedAdmin) {
       return NextResponse.json(
         { success: false, message: 'No autorizado para enviar a destinatarios externos sin x-admin-key' },
         { status: 403 }
