@@ -4,7 +4,7 @@ import nodemailer from 'nodemailer'
 const TEST_ALLOWED_EMAIL = 'rayccs@gmail.com'
 const WHATSAPP_NUMBER = '56954679270'
 
-function buildVetPromoEmail({ clinicaName = '' } = {}) {
+function buildVetPromoEmail({ clinicaName = '', greeting: customGreeting = '' } = {}) {
   const safeClinica = String(clinicaName || '').trim().slice(0, 60)
   const landingUrl = safeClinica
     ? `https://os.getnodepath.com/vet?clinica=${encodeURIComponent(safeClinica)}`
@@ -15,7 +15,8 @@ function buildVetPromoEmail({ clinicaName = '' } = {}) {
     : 'Hola Raymond, vi el correo de Nodepath para veterinarias y quiero reservar uno de los 2 cupos del piloto de 15 días'
   const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`
 
-  const greeting = safeClinica ? `Hola equipo de ${safeClinica},` : 'Hola,'
+  const safeCustomGreeting = String(customGreeting || '').trim().slice(0, 80)
+  const greeting = safeCustomGreeting || (safeClinica ? `Hola ${safeClinica},` : 'Hola,')
   const subject = safeClinica
     ? `Agenda por WhatsApp 24/7 — ${safeClinica}`
     : 'Agenda por WhatsApp 24/7 — tu clínica veterinaria'
@@ -207,6 +208,7 @@ function buildVetPromoEmail({ clinicaName = '' } = {}) {
   return {
     landingUrl,
     whatsappUrl,
+    greeting,
     subject,
     text,
     html
@@ -218,6 +220,7 @@ export async function POST(request) {
     const body = await request.json().catch(() => ({}))
     const to = String(body.to || TEST_ALLOWED_EMAIL).trim().toLowerCase()
     const clinicaName = body.clinicaName || ''
+    const customGreeting = body.greeting || ''
 
     // Seguridad: sin clave admin, solo permite enviar pruebas a rayccs@gmail.com
     const adminKey = request.headers.get('x-admin-key') || ''
@@ -249,7 +252,7 @@ export async function POST(request) {
       auth: { user, pass }
     })
 
-    const { subject, text, html, landingUrl } = buildVetPromoEmail({ clinicaName })
+    const { subject, text, html, landingUrl, greeting } = buildVetPromoEmail({ clinicaName, greeting: customGreeting })
 
     const info = await transporter.sendMail({
       from: `"Raymond Forte · Nodepath" <${from}>`,
@@ -262,6 +265,7 @@ export async function POST(request) {
     return NextResponse.json({
       success: true,
       to,
+      greeting,
       subject,
       landingUrl,
       messageId: info.messageId
