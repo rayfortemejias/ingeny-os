@@ -4,7 +4,13 @@ import nodemailer from 'nodemailer'
 const TEST_ALLOWED_EMAIL = 'rayccs@gmail.com'
 const ALLOWED_RECIPIENTS = new Set([
   TEST_ALLOWED_EMAIL,
-  'angiecv2022@gmail.com' // Veterinaria Petoyos (autorizado por el propietario)
+  'angiecv2022@gmail.com',
+  'centroveterinario@hundeland.cl',
+  'hola@veterinariaelabrazo.cl',
+  'veterinariaelabrazo@gmail.com',
+  'hvm.admi@gmail.com',
+  'antcospa@gmail.com',
+  'contacto@vetsantagema.cl'
 ])
 const WHATSAPP_NUMBER = '56954679270'
 
@@ -68,8 +74,8 @@ function buildVetPromoEmail({ clinicaName = '', greeting: customGreeting = '' } 
   </style>
 </head>
 <body style="margin:0; padding:0; background-color:#F4F6FA; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color:#1E293B; -webkit-text-size-adjust:100%; -ms-text-size-adjust:100%;">
-  <div style="display:none; max-height:0; overflow:hidden; opacity:0; color:transparent;">
-    Responde precios, vacunas y audios en segundos por WhatsApp y agenda horas en Google Calendar sin cambiar tu número.
+  <div style="display:none; max-height:0; overflow:hidden; opacity:0; color:transparent; mso-hide:all;">
+    Responde valores y filtra consultas repetitivas en segundos mientras tu equipo atiende&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;
   </div>
 
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="email-shell" style="background-color:#F4F6FA; padding:28px 14px;">
@@ -259,7 +265,7 @@ export async function POST(request) {
     const { subject, text, html, landingUrl, greeting } = buildVetPromoEmail({ clinicaName, greeting: customGreeting })
 
     const info = await transporter.sendMail({
-      from: `"Raymond Forte · Nodepath" <${from}>`,
+      from: `"Raymond de Nodepath" <${from}>`,
       to,
       subject,
       text,
